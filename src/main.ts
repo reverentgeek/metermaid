@@ -41,6 +41,7 @@ interface Metrics {
 	shortTerm: number;
 	integrated: number;
 	lra: number;
+	balance: number | null;
 	truePeakDb: number;
 	truePeakMaxDb: number;
 	spectrum: number[];
@@ -117,6 +118,7 @@ const statusEl = $<HTMLSpanElement>("status");
 const targetInput = $<HTMLInputElement>("target");
 const ceilingInput = $<HTMLInputElement>("ceiling");
 const deltaEl = $<HTMLDivElement>("delta");
+const balanceEl = $<HTMLDivElement>("balance");
 const tpCard = $<HTMLDivElement>("tpCard");
 const clipFlag = $<HTMLSpanElement>("clipFlag");
 const autostartInput = $<HTMLInputElement>("autostart");
@@ -678,6 +680,23 @@ function updateReadouts(m: Metrics) {
 	} else {
 		deltaEl.innerHTML = `<span class="delta-label">apply</span> <strong>—</strong>`;
 		deltaEl.classList.remove("hot");
+	}
+
+	// Stereo balance: short-term L−R from the engine, shown as the boost to
+	// apply to the quieter side (a gain change in dB moves LUFS 1:1). Hidden
+	// entirely when metering mono.
+	balanceEl.hidden = m.channels !== 2;
+	if (m.channels === 2 && m.balance !== null) {
+		const mag = Math.abs(m.balance);
+		const text =
+			mag < 0.05
+				? "±0.0 dB"
+				: `${m.balance > 0 ? "R" : "L"} +${mag.toFixed(1)} dB`;
+		balanceEl.innerHTML = `<span class="delta-label">balance</span> <strong>${text}</strong>`;
+		balanceEl.classList.toggle("hot", mag > 1);
+	} else {
+		balanceEl.innerHTML = `<span class="delta-label">balance</span> <strong>—</strong>`;
+		balanceEl.classList.remove("hot");
 	}
 }
 

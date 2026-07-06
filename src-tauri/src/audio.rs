@@ -96,6 +96,10 @@ pub struct Metrics {
     pub integrated: f64,
     /// Loudness range, LU.
     pub lra: f64,
+    /// Stereo balance: short-term loudness of the first (left) selected
+    /// channel minus the second (right), LU. `None` unless a stereo pair is
+    /// being metered with signal on both channels.
+    pub balance: Option<f64>,
     /// True peak over the most recent window (live meter), dBTP.
     pub true_peak_db: f64,
     /// Maximum true peak held since the last reset (peak-hold), dBTP.
@@ -130,6 +134,9 @@ pub enum Command {
 /// it needs no synchronization — the realtime callback never touches it.
 struct Analyzer {
     ebu: Option<EbuR128>,
+    /// Per-channel short-term analyzers (left, right) feeding the stereo
+    /// balance readout; present only when metering a 2-channel selection.
+    ebu_split: Option<(EbuR128, EbuR128)>,
     /// Mono downmix ring buffer feeding the FFT spectrum.
     mono_ring: VecDeque<f32>,
     /// Source channel indices to extract from each interleaved frame.
@@ -147,6 +154,9 @@ struct Analyzer {
     window: Vec<f32>,
     /// Reused scratch for the de-interleaved analyzer-channel samples.
     inter: Vec<f32>,
+    /// Reused scratch for the per-channel balance samples (stereo only).
+    split_l: Vec<f32>,
+    split_r: Vec<f32>,
 }
 
 impl Analyzer {
@@ -161,6 +171,7 @@ impl Analyzer {
             .collect();
         Analyzer {
             ebu: None,
+            ebu_split: None,
             mono_ring: VecDeque::with_capacity(RING_CAP),
             sel: Vec::new(),
             device_channels: 0,
@@ -171,6 +182,8 @@ impl Analyzer {
             fft,
             window,
             inter: Vec::new(),
+            split_l: Vec::new(),
+            split_r: Vec::new(),
         }
     }
 
@@ -186,6 +199,15 @@ impl Analyzer {
             EbuR128::new(ch, sample_rate, Mode::all())
                 .map_err(|e| format!("Couldn’t initialize the loudness analyzer: {e}"))?,
         );
+        self.ebu_split = if ch == 2 {
+            let mk = || {
+                EbuR128::new(1, sample_rate, Mode::S)
+                    .map_err(|e| format!("Couldn’t initialize the balance analyzer: {e}"))
+            };
+            Some((mk()?, mk()?))
+        } else {
+            None
+        };
         self.sample_rate = sample_rate;
         self.channels = ch as u16;
         self.sel = sel;
@@ -199,6 +221,7 @@ impl Analyzer {
     /// Tear down the active measurement (called on Stop).
     fn shutdown(&mut self) {
         self.ebu = None;
+        self.ebu_split = None;
         self.mono_ring.clear();
         self.live_peak = 0.0;
     }
@@ -230,6 +253,17 @@ impl Analyzer {
             }
         }
 
+        if let Some((l, r)) = self.ebu_split.as_mut() {
+            self.split_l.clear();
+            self.split_r.clear();
+            for lr in self.inter.chunks_exact(2) {
+                self.split_l.push(lr[0]);
+                self.split_r.push(lr[1]);
+            }
+            let _ = l.add_frames_f32(&self.split_l);
+            let _ = r.add_frames_f32(&self.split_r);
+        }
+
         if let Some(ebu) = self.ebu.as_mut() {
             if ebu.add_frames_f32(&self.inter).is_ok() {
                 let mut p = 0.0f64;
@@ -249,6 +283,12 @@ impl Analyzer {
     fn reset(&mut self) {
         if self.sample_rate > 0 && self.channels > 0 {
             self.ebu = EbuR128::new(self.channels as u32, self.sample_rate, Mode::all()).ok();
+            self.ebu_split = if self.channels == 2 {
+                let mk = || EbuR128::new(1, self.sample_rate, Mode::S).ok();
+                mk().zip(mk())
+            } else {
+                None
+            };
         }
         self.mono_ring.clear();
         self.live_peak = 0.0;
@@ -319,11 +359,20 @@ impl Analyzer {
             None => (LOUDNESS_FLOOR, LOUDNESS_FLOOR, LOUDNESS_FLOOR, 0.0, 0.0),
         };
 
+        // Balance: short-term left minus right, suppressed when either side is
+        // silent/gated — a huge one-sided number isn't an actionable trim.
+        let balance = self.ebu_split.as_ref().and_then(|(l, r)| {
+            let ls = clean(l.loudness_shortterm().ok(), LOUDNESS_FLOOR);
+            let rs = clean(r.loudness_shortterm().ok(), LOUDNESS_FLOOR);
+            (ls > LOUDNESS_FLOOR && rs > LOUDNESS_FLOOR).then_some(ls - rs)
+        });
+
         Metrics {
             momentary,
             short_term,
             integrated,
             lra,
+            balance,
             true_peak_db: lin_to_db(live_lin),
             true_peak_max_db: lin_to_db(max_lin),
             spectrum: self.spectrum(),
@@ -1236,6 +1285,19 @@ mod tests {
             .collect()
     }
 
+    /// Interleaved frames for a 2-channel device: the same tone at independent
+    /// amplitudes per channel.
+    fn stereo_sine(freq: f32, amp_l: f32, amp_r: f32, secs: f32, sr: u32) -> Vec<f32> {
+        let n = (secs * sr as f32) as usize;
+        let mut v = Vec::with_capacity(n * 2);
+        for i in 0..n {
+            let s = (2.0 * PI * freq * i as f32 / sr as f32).sin();
+            v.push(amp_l * s);
+            v.push(amp_r * s);
+        }
+        v
+    }
+
     // --- Pure helpers -------------------------------------------------------
 
     #[test]
@@ -1352,6 +1414,52 @@ mod tests {
         for &s in &a.mono_ring {
             assert!((s - 0.5).abs() < 1e-6, "expected 0.5 downmix, got {s}");
         }
+    }
+
+    // --- Stereo balance -------------------------------------------------------
+
+    #[test]
+    fn balance_measures_left_right_offset() {
+        // Right channel 6.02 dB below the left → balance ≈ +6 LU (left louder).
+        let mut a = analyzer(48_000, 2, vec![0, 1]);
+        let data = stereo_sine(440.0, 0.5, 0.25, 4.0, 48_000);
+        for chunk in data.chunks(drain_chunk_len(2)) {
+            a.process(chunk);
+        }
+        let b = a
+            .metrics()
+            .balance
+            .expect("stereo metering should report balance");
+        assert!((b - 6.02).abs() < 0.1, "expected ~+6 LU, got {b}");
+    }
+
+    #[test]
+    fn balance_tracks_selection_order_not_device_order() {
+        // Same signal, but the pair is selected reversed (right first): the
+        // readout is relative to the selection, so the sign flips.
+        let mut a = analyzer(48_000, 2, vec![1, 0]);
+        let data = stereo_sine(440.0, 0.5, 0.25, 4.0, 48_000);
+        for chunk in data.chunks(drain_chunk_len(2)) {
+            a.process(chunk);
+        }
+        let b = a.metrics().balance.expect("balance should be present");
+        assert!((b + 6.02).abs() < 0.1, "expected ~-6 LU, got {b}");
+    }
+
+    #[test]
+    fn balance_absent_for_mono_and_silent_channels() {
+        // Mono selection: no balance at all.
+        let mut a = analyzer(48_000, 1, vec![0]);
+        a.process(&mono_sine(440.0, 0.5, 4.0, 48_000));
+        assert!(a.metrics().balance.is_none());
+
+        // Stereo with a silent right channel: suppressed, not a huge number.
+        let mut a = analyzer(48_000, 2, vec![0, 1]);
+        let data = stereo_sine(440.0, 0.5, 0.0, 4.0, 48_000);
+        for chunk in data.chunks(drain_chunk_len(2)) {
+            a.process(chunk);
+        }
+        assert!(a.metrics().balance.is_none());
     }
 
     // --- Drain chunking ------------------------------------------------------

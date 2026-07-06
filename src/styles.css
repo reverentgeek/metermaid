@@ -559,6 +559,11 @@ body {
   color: var(--accent-hot);
 }
 
+/* The hidden attribute must beat .delta's display: flex. */
+.delta[hidden] {
+  display: none;
+}
+
 /* ---- Spectrum controls ---- */
 .spectrum-controls {
   display: flex;
