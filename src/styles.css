@@ -564,6 +564,12 @@ body {
   display: none;
 }
 
+/* Reserve the widest common form ("R +1.2 dB", 9 monospace chars) so the
+   readout flipping between —, ±0.0, and L/R values can't shift the row. */
+#balance strong {
+  min-width: 9ch;
+}
+
 /* ---- Spectrum controls ---- */
 .spectrum-controls {
   display: flex;

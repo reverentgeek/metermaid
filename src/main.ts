@@ -93,6 +93,12 @@ const guideCache = new Map<string, NoiseReference>(); // "pink:48000" → curve
 let guideFetchSeq = 0; // discards stale async fetch results
 const DEFAULT_GUIDE_TARGET_LUFS = -20; // anchor when Target is empty/invalid
 let displayedPeak = PEAK_FLOOR; // live true-peak with release ballistics
+// Balance readout ballistics: EMA-smoothed L−R difference and the timestamp
+// of the last text rewrite (the number is legible at ~4 Hz, not at 30 Hz).
+const BALANCE_SMOOTH_SEC = 0.5;
+const BALANCE_TEXT_INTERVAL_MS = 250;
+let balanceAvg: number | null = null;
+let lastBalanceTextTs = 0;
 let lastPeakTs = 0; // timestamp of the last true-peak ballistics update (ms)
 let lastFrameTs = 0; // timestamp of the last spectrum frame (ms)
 let clipLatched = false;
@@ -684,17 +690,29 @@ function updateReadouts(m: Metrics) {
 
 	// Stereo balance: short-term L−R from the engine, shown as the boost to
 	// apply to the quieter side (a gain change in dB moves LUFS 1:1). Hidden
-	// entirely when metering mono.
+	// entirely when metering mono. The raw difference wobbles a few tenths on
+	// every 33 ms frame, so the displayed value is smoothed (EMA) and the text
+	// rewritten on a slower cadence to read as a steady number, not flicker.
 	balanceEl.hidden = m.channels !== 2;
 	if (m.channels === 2 && m.balance !== null) {
-		const mag = Math.abs(m.balance);
-		const text =
-			mag < 0.05
-				? "±0.0 dB"
-				: `${m.balance > 0 ? "R" : "L"} +${mag.toFixed(1)} dB`;
-		balanceEl.innerHTML = `<span class="delta-label">balance</span> <strong>${text}</strong>`;
-		balanceEl.classList.toggle("hot", mag > 1);
+		balanceAvg =
+			balanceAvg === null
+				? m.balance
+				: balanceAvg +
+					(m.balance - balanceAvg) * (1 - Math.exp(-dt / BALANCE_SMOOTH_SEC));
+		if (now - lastBalanceTextTs >= BALANCE_TEXT_INTERVAL_MS) {
+			lastBalanceTextTs = now;
+			const mag = Math.abs(balanceAvg);
+			const text =
+				mag < 0.05
+					? "±0.0 dB"
+					: `${balanceAvg > 0 ? "R" : "L"} +${mag.toFixed(1)} dB`;
+			balanceEl.innerHTML = `<span class="delta-label">balance</span> <strong>${text}</strong>`;
+			balanceEl.classList.toggle("hot", mag > 1);
+		}
 	} else {
+		balanceAvg = null;
+		lastBalanceTextTs = 0; // rewrite immediately when signal returns
 		balanceEl.innerHTML = `<span class="delta-label">balance</span> <strong>—</strong>`;
 		balanceEl.classList.remove("hot");
 	}
