@@ -16,6 +16,10 @@
 
 # What's new
 
+## 0.8.0 2026-12-01
+
+MeterMaid now tells you if it missed any audio. If your computer gets too busy to keep up, a yellow "Audio dropped" warning appears next to the timer, so you know the Integrated reading might be off. Click it to see how much was missed and what to do, and press Reset to measure again.
+
 ## 0.7.1 2026-10-30
 
 Under-the-hood housekeeping. This release refreshes the components MeterMaid is built on, including a couple of security fixes, so the app stays current and dependable on macOS, Windows, and Linux. Nothing changes in how MeterMaid looks or works.
