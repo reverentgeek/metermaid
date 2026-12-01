@@ -49,6 +49,9 @@ interface Metrics {
 	sampleRate: number;
 	channels: number;
 	generation: number;
+	// Capture health, added by the engine beside the analyzer's fields: audio
+	// lost to ring overruns since Start or the last Reset, in milliseconds.
+	droppedMs: number;
 }
 
 interface NoiseReference {
@@ -160,6 +163,9 @@ let lastGeneration = 0;
 // Reset (or a fresh Start), a stale frame still in flight carries the old held
 // true-peak max, which would instantly re-latch the clip light just cleared.
 let latchHoldGeneration = -1;
+// Dropped-audio amount the warning flag currently shows (0 = hidden), so the
+// DOM is touched only when it changes rather than on every meter-update.
+let shownDroppedMs = 0;
 
 const $ = <T extends HTMLElement>(id: string) =>
 	document.getElementById(id) as T;
@@ -203,6 +209,10 @@ const settingsToggle = $<HTMLButtonElement>("settingsToggle");
 const settingsPanel = $<HTMLDivElement>("settingsPanel");
 const elapsedEl = $<HTMLSpanElement>("elapsed");
 const elapsedTime = $<HTMLSpanElement>("elapsedTime");
+const dropFlag = $<HTMLButtonElement>("dropFlag");
+const dropBanner = $<HTMLDivElement>("dropBanner");
+const dropMessage = $<HTMLSpanElement>("dropMessage");
+const dropDismiss = $<HTMLButtonElement>("dropDismiss");
 const showMetersInput = $<HTMLInputElement>("showMeters");
 const showSpectrumInput = $<HTMLInputElement>("showSpectrum");
 const showTpReadoutInput = $<HTMLInputElement>("showTpReadout");
@@ -670,6 +680,7 @@ async function start() {
 		running = true;
 		clipLatched = false;
 		latchHoldGeneration = lastGeneration;
+		setDropFlag(0);
 		resetBallistics();
 		restartElapsed();
 		// Drop the previous session's spectrum peak-hold so the new capture
@@ -734,6 +745,7 @@ function teardownRunningUi() {
 	// never engaged still gets it next time.
 	resetHint.hidden = true;
 	elapsedEl.hidden = true;
+	setDropFlag(0);
 	configControlsEnabled(true);
 	requestFrame(); // one final repaint to clear the bars, then the loop idles
 }
@@ -862,6 +874,11 @@ function updateReadouts(m: Metrics) {
 		clipLatched = true;
 	tpCard.classList.toggle("clipping", clipLatched);
 	clipFlag.classList.toggle("on", clipLatched);
+
+	// Dropped-audio warning. The engine's tally is cumulative for the
+	// measurement, so it latches by itself; a stale frame from before the
+	// latest Reset/Start still carries the old tally, so it's ignored.
+	setDropFlag(m.generation > latchHoldGeneration ? m.droppedMs : 0);
 
 	const target = parseFloat(targetInput.value);
 	if (Number.isFinite(target) && m.integrated > LOUDNESS_FLOOR) {
@@ -1652,6 +1669,27 @@ function frame(now: number) {
 	}
 }
 
+// Show (or hide, for 0) the dropped-audio warning beside the elapsed timer.
+// Clicking the flag opens a banner explaining it; the banner's amount stays
+// live while open, and clearing the flag (Reset/Start/Stop) closes it.
+function setDropFlag(ms: number) {
+	if (ms === shownDroppedMs) return;
+	shownDroppedMs = ms;
+	dropFlag.hidden = ms <= 0;
+	if (ms <= 0) {
+		setDropBanner(false);
+		return;
+	}
+	const amount =
+		ms < 1 ? "under 1 ms" : `${Math.round(ms).toLocaleString()} ms`;
+	dropMessage.textContent = `MeterMaid missed ${amount} of audio since Start or the last Reset because the computer couldn't keep up.`;
+}
+
+function setDropBanner(open: boolean) {
+	dropBanner.hidden = !open;
+	dropFlag.setAttribute("aria-expanded", String(open));
+}
+
 function resetMeasurement() {
 	// Using Reset means the workflow has been learned — retire the hint for good.
 	void markResetHintSeen();
@@ -1666,6 +1704,7 @@ function resetMeasurement() {
 	latchHoldGeneration = lastGeneration;
 	tpCard.classList.remove("clipping");
 	clipFlag.classList.remove("on");
+	setDropFlag(0);
 	invoke("reset_integrated").catch((e) => reportError("Reset measurement", e));
 }
 
@@ -1910,6 +1949,10 @@ window.addEventListener("DOMContentLoaded", async () => {
 	});
 
 	errorDismiss.addEventListener("click", hideError);
+	dropFlag.addEventListener("click", () =>
+		setDropBanner(dropBanner.hidden !== false),
+	);
+	dropDismiss.addEventListener("click", () => setDropBanner(false));
 	errorCopy.addEventListener("click", async () => {
 		try {
 			await navigator.clipboard.writeText(errorMessage.textContent ?? "");
