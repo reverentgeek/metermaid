@@ -195,8 +195,8 @@ importers:
         specifier: ^15.0.3
         version: 15.0.3
       ssqch:
-        specifier: 0.16.1
-        version: 0.16.1
+        specifier: 0.17.0
+        version: 0.17.0
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -726,8 +726,8 @@ packages:
     resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
     engines: {node: '>=0.10.0'}
 
-  ssqch@0.16.1:
-    resolution: {integrity: sha512-FqdDkma261Ae3MMCFxkuuqinSUgQgVmJOG7UH+9YHvpSN2G7bg4tcF1rFbZJeXtLS+zOZzPtFK4KbAwayZ8/hg==}
+  ssqch@0.17.0:
+    resolution: {integrity: sha512-DgekfHihbci37voT2MGGWyj+PfIJuXMjidr1Aoy71cFq3TIKA6RrdwoXnj1Ai9e9pCfnND0aSTzOPZqJpfGyUA==}
     engines: {node: '>=22.18'}
     hasBin: true
 
@@ -1148,7 +1148,7 @@ snapshots:
 
   source-map-js@1.2.2: {}
 
-  ssqch@0.16.1:
+  ssqch@0.17.0:
     dependencies:
       sharp: 0.35.5
     transitivePeerDependencies:

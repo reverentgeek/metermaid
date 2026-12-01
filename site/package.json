@@ -23,7 +23,7 @@
 		"@playwright/test": "^1.65.1",
 		"@tailwindcss/cli": "^4.3.5",
 		"markdown-it": "^15.0.3",
-		"ssqch": "0.16.1",
+		"ssqch": "0.17.0",
 		"tailwindcss": "^4.3.5"
 	}
 }
