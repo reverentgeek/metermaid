@@ -36,6 +36,7 @@
       <button id="reset" class="btn btn-reset" hidden title="Restart the integrated measurement — click after changing a patch (or press Space)">↻ <span class="label-full">Reset measurement</span><span class="label-short">Reset</span></button>
       <button id="stop" class="btn" hidden title="Stop capturing (S)">Stop</button>
       <span id="elapsed" class="elapsed" hidden title="How long the Integrated measurement has been running, since Start or the last Reset"><span class="label-full">Measured for </span><span id="elapsedTime">00:00</span></span>
+      <button id="dropFlag" class="drop-flag" type="button" hidden aria-expanded="false" aria-controls="dropBanner" title="Some audio was missed. Click for details.">⚠<span class="label-full"> Audio dropped</span></button>
       <span id="status" class="status">stopped</span>
       <button id="settingsToggle" class="btn btn-small" type="button" aria-expanded="false" aria-controls="settingsPanel" title="Channels, sample rate, and display options">Settings</button>
       <button id="compactToggle" class="btn btn-small" type="button" aria-pressed="false" title="Compact view: hide the settings rows so several meters fit side by side (C)">Compact</button>
@@ -105,6 +106,15 @@
       </div>
       <button id="errorCopy" class="btn btn-small" type="button" title="Copy the error details">Copy</button>
       <button id="errorDismiss" class="error-dismiss" type="button" title="Dismiss" aria-label="Dismiss error">×</button>
+    </div>
+
+    <div id="dropBanner" class="update-banner drop-banner" hidden>
+      <span class="update-icon" aria-hidden="true">⚠</span>
+      <div class="update-body">
+        <span id="dropMessage" class="update-message" role="status"></span>
+        <span class="update-notes">Integrated loudness and the true-peak max may not include everything that was played. Press Reset to start a fresh measurement. If it keeps happening, close other busy apps or try a larger buffer size on your audio interface.</span>
+      </div>
+      <button id="dropDismiss" class="update-dismiss" type="button" title="Dismiss" aria-label="Dismiss dropped-audio details">×</button>
     </div>
 
     <div id="updateBanner" class="update-banner" hidden>

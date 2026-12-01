@@ -8,10 +8,27 @@ pub use metermaid_capture::{
 };
 use metermaid_capture::{drain_chunk_len, Capture};
 use metermaid_dsp::{Analyzer, Metrics};
+use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 /// Emit cadence.
 const EMIT_INTERVAL: Duration = Duration::from_millis(33);
+
+/// Payload of the `meter-update` event: the analyzer's `Metrics` (flattened, so
+/// the UI sees one object) plus capture health the analysis crate knows nothing
+/// about. Kept here rather than on `Metrics` so `metermaid-dsp` stays free of
+/// capture concerns.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MeterUpdate {
+    #[serde(flatten)]
+    metrics: Metrics,
+    /// Audio the realtime callback dropped on ring overrun since the current
+    /// measurement began (Start or the last Reset), in milliseconds. Non-zero
+    /// means the analyzer missed audio, so integrated loudness and the held
+    /// true peak may not reflect everything that was played.
+    dropped_ms: f64,
+}
 /// Commands sent from Tauri command handlers to the audio engine thread.
 pub enum Command {
     Start {
@@ -35,11 +52,11 @@ pub fn engine_loop(rx: Receiver<Command>, app: AppHandle) {
     // realtime drain. If the UI falls behind, frames are dropped (coalesced to
     // the latest) rather than backing up the audio ring — the loudness analyzer
     // still receives every sample.
-    let (emit_tx, emit_rx) = mpsc::sync_channel::<Metrics>(1);
+    let (emit_tx, emit_rx) = mpsc::sync_channel::<MeterUpdate>(1);
     let emit_app = app.clone();
     std::thread::spawn(move || {
-        while let Ok(metrics) = emit_rx.recv() {
-            let _ = emit_app.emit("meter-update", metrics);
+        while let Ok(update) = emit_rx.recv() {
+            let _ = emit_app.emit("meter-update", update);
         }
     });
 
@@ -49,6 +66,15 @@ pub fn engine_loop(rx: Receiver<Command>, app: AppHandle) {
     let mut active: Option<Capture> = None;
     let mut analyzer = Analyzer::new();
     let mut drain = Vec::new();
+    // Overrun tally for the current measurement. Cleared wherever the analyzer
+    // starts a new measurement (Start, Stop, Reset) so it shares the
+    // measurement's generation and the UI can discard stale counts with it.
+    let mut dropped_total: u64 = 0;
+    // Debug builds only: METERMAID_SIMULATE_OVERRUN fakes a 10 ms dropout per
+    // emit tick so the dropped-audio warning can be checked without
+    // actually starving the engine thread.
+    #[cfg(debug_assertions)]
+    let simulate_overrun = std::env::var_os("METERMAID_SIMULATE_OVERRUN").is_some();
 
     loop {
         match rx.recv_timeout(EMIT_INTERVAL) {
@@ -59,6 +85,7 @@ pub fn engine_loop(rx: Receiver<Command>, app: AppHandle) {
                 reply,
             }) => {
                 active = None; // stop any existing stream first
+                dropped_total = 0;
                 let channels = channels
                     .into_iter()
                     .map(|channel| channel as usize)
@@ -100,9 +127,13 @@ pub fn engine_loop(rx: Receiver<Command>, app: AppHandle) {
             Ok(Command::Stop { reply }) => {
                 active = None;
                 analyzer.shutdown();
+                dropped_total = 0;
                 let _ = reply.send(());
             }
-            Ok(Command::Reset) => analyzer.reset(),
+            Ok(Command::Reset) => {
+                analyzer.reset();
+                dropped_total = 0;
+            }
             Err(RecvTimeoutError::Timeout) => {
                 if let Some(active) = active.as_mut() {
                     loop {
@@ -114,17 +145,39 @@ pub fn engine_loop(rx: Receiver<Command>, app: AppHandle) {
                     }
                     // Report any ring overruns the realtime callback tallied,
                     // off the realtime thread.
-                    let dropped = active.take_dropped_samples();
+                    #[allow(unused_mut)]
+                    let mut dropped = active.take_dropped_samples();
+                    #[cfg(debug_assertions)]
+                    if simulate_overrun {
+                        let frames = u64::from(active.info().sample_rate) / 100;
+                        dropped += frames * active.device_channels() as u64;
+                    }
                     if dropped > 0 {
                         eprintln!("audio ring overrun: dropped {dropped} samples");
+                        dropped_total = dropped_total.saturating_add(dropped);
                     }
                     // Non-blocking: drop this frame if the UI emit is behind.
-                    let _ = emit_tx.try_send(analyzer.metrics());
+                    let _ = emit_tx.try_send(MeterUpdate {
+                        metrics: analyzer.metrics(),
+                        dropped_ms: dropped_ms(
+                            dropped_total,
+                            active.device_channels(),
+                            active.info().sample_rate,
+                        ),
+                    });
                 }
             }
             Err(RecvTimeoutError::Disconnected) => break,
         }
     }
+}
+
+/// Duration of `samples` interleaved samples on a `device_channels`-wide
+/// stream at `sample_rate`, in milliseconds. The ring holds every device
+/// channel, so a dropped frame is `device_channels` samples.
+fn dropped_ms(samples: u64, device_channels: usize, sample_rate: u32) -> f64 {
+    let per_sec = device_channels.max(1) as f64 * f64::from(sample_rate.max(1));
+    samples as f64 * 1000.0 / per_sec
 }
 
 #[cfg(test)]
@@ -168,6 +221,37 @@ mod tests {
                 (s - 0.2).abs() < 1e-6,
                 "channel alignment rotated: expected 0.2 (channel 3), got {s}"
             );
+        }
+    }
+
+    // The ring is interleaved across every device channel, so the lost time
+    // depends on the device width, not just the sample count.
+    #[test]
+    fn dropped_ms_accounts_for_device_channels() {
+        assert_eq!(dropped_ms(0, 2, 48_000), 0.0);
+        assert_eq!(dropped_ms(48_000, 1, 48_000), 1000.0);
+        assert_eq!(dropped_ms(96_000, 2, 48_000), 1000.0);
+        // 18-channel interface: 4,320 samples is 240 frames = 5 ms at 48 kHz.
+        assert_eq!(dropped_ms(4_320, 18, 48_000), 5.0);
+    }
+
+    // The UI reads `meter-update` as one flat camelCase object: the overrun
+    // count must sit beside the analyzer's fields (not nested), and those
+    // fields must keep the names the TS `Metrics` interface expects.
+    #[test]
+    fn meter_update_serializes_flat_with_dropped_ms() {
+        let mut a = analyzer(48_000, 1, vec![0]);
+        a.process(&vec![0.25f32; 4800]);
+        let update = MeterUpdate {
+            metrics: a.metrics(),
+            dropped_ms: 12.5,
+        };
+        let json = serde_json::to_value(&update).unwrap();
+        let obj = json.as_object().unwrap();
+        assert_eq!(obj["droppedMs"], 12.5);
+        assert!(!obj.contains_key("metrics"), "metrics must be flattened");
+        for key in ["integrated", "truePeakMaxDb", "spectrum", "generation"] {
+            assert!(obj.contains_key(key), "missing flattened field {key}");
         }
     }
 }
