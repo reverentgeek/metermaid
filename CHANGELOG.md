@@ -4,6 +4,20 @@ All notable changes to MeterMaid are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-01
+
+### Added
+
+- **Dropped-audio warning.** If the engine falls behind and the realtime callback drops samples on ring overrun, an amber "⚠ Audio dropped" flag appears beside the "Measured for" timer. Clicking it opens a banner with how much audio was missed and what it affects (integrated loudness and the true-peak max). Reset, Start, and Stop clear it. Previously overruns were only written to stderr. The engine keeps a per-measurement tally and sends it as `droppedMs` in the `meter-update` payload, beside `Metrics` rather than inside it, so `metermaid-dsp` stays free of capture concerns. Debug builds can fake dropouts with `METERMAID_SIMULATE_OVERRUN=1`.
+
+### Internal
+
+- Moved device discovery, CPAL stream setup, PCM conversion, and the capture ring into a shared `metermaid-capture` crate (with the ASIO path behind its `asio` feature), versioned separately from the app like `metermaid-dsp`.
+- Refreshed the Rust dependency tree: tauri 2.12.5 → 2.13.0, tauri-build 2.7.4 → 2.8.0, wry 0.57.1 → 0.58.2, tao 0.37.2 → 0.38.0, and on Linux gtk 0.18 → 0.19 and webkit2gtk 2.0 → 3.0, plus patch bumps to the opener, store, and window-state plugins. `cargo audit` reports no vulnerabilities; a new `chrono` "unmaintained" notice (RUSTSEC-2026-0543) joins the existing `zvariant` / `zbus_names` warnings, all transitive via Tauri.
+- Refreshed the frontend dependencies: @tauri-apps/api and @tauri-apps/cli 2.13.0, plugin-opener 2.7.3, plugin-store 2.5.1, Vite 8.4.0, Biome 2.6.9 (with `biome.json` pointed at its schema), and markdownlint-cli2 0.24.2. Bumped the pinned pnpm to 12.25.1.
+- Set the Cargo `homepage` to <https://getmetermaid.com> so it no longer duplicates `repository`, which newer Cargo warns about.
+- Moved the website from Eleventy to SiteSquatch, now at 0.17.0.
+
 ## [0.7.1] - 2026-10-30
 
 ### Internal
