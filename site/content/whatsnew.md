@@ -16,6 +16,12 @@
 
 # What's new
 
+## 0.9.0 2026-12-18
+
+- Click the new **Always on Top** pin to keep the meter visible while you adjust levels in another app.
+- MeterMaid now suggests one level change and explains when the loudest moment keeps you from reaching your target. Click a question mark for help with a reading.
+- Press **Stop** to freeze a take. You can try a different target and see the advice change without playing or singing again.
+
 ## 0.8.0 2026-12-01
 
 MeterMaid now tells you if it missed any audio. If your computer gets too busy to keep up, a yellow "Audio dropped" warning appears next to the timer, so you know the Integrated reading might be off. Click it to see how much was missed and what to do, and press Reset to measure again.

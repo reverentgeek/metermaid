@@ -4,7 +4,7 @@ All notable changes to MeterMaid are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [0.9.0] - 2026-12-18
 
 ### Added
 
@@ -13,7 +13,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - The macOS icon now leaves room for the selection highlight in the Cmd+Tab switcher.
-
 - Corrected a roughly 6 dB underestimate in spectrum amplitudes and noise guides. LUFS and true peak calibration are unchanged. The shared DSP analyzer now rejects invalid channel selections without disrupting an existing measurement.
 - Kept device settings in sync across slow input changes and hotplug retries. A missing saved input cannot trigger automatic capture on the fallback device.
 - Isolated capture errors and measurements by session. Reset discards queued audio and pending overruns, and late updates no longer replace stopped readings.
@@ -22,7 +21,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Suggested gain now gives one level adjustment based on the loudest peak and explains any remaining gap. New meter labels and hover or keyboard help explain what to watch during a performance or playback.
-
 - Stop freezes the last measurement. Editing the target or ceiling updates the gain advice, including peak headroom warnings. Interrupted takes are marked incomplete.
 - Added a desktop Playwright suite with simulated devices and events, separate from website tests.
 
