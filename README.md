@@ -1,10 +1,10 @@
 # MeterMaid
 
-A cross-platform desktop **LUFS / loudness meter** built with [Tauri](https://tauri.app) (Rust audio engine + web UI). It measures loudness according to the **ITU-R BS.1770 / EBU R128** standard and displays a real-time frequency spectrum, handy for normalizing the levels of guitar amp/effects patches (e.g., Line 6 Helix Stadium XL, Neural DSP Quad Cortex, Fractal Axe-FX) or any audio source.
+MeterMaid is a cross-platform desktop **LUFS / loudness meter** for matching levels across instruments, vocals, and recordings. Built with [Tauri](https://tauri.app), it measures loudness according to the **ITU-R BS.1770 / EBU R128** standard and displays a real-time frequency spectrum.
 
-![MeterMaid metering a stereo input: bar meters for true peak, momentary, short-term, and integrated loudness under their readouts, with the leveling target and clip ceiling drawn as lines](docs/screenshot.png)
+![MeterMaid recommending a 12.2 dB boost for a simulated take and explaining why it will still be 4.9 dB below target](docs/screenshot.png)
 
-> **Why level patches?** A louder patch almost always *sounds* better, even when it isn't, so honest tone comparisons need matched loudness. The companion blog post, [Level Guitar Patches with MeterMaid](https://reverentgeek.com/leveling-guitar-patches-with-tauri/), explains the problem and walks through a full leveling session with the app.
+> **Why match levels?** A louder sound almost always *sounds* better, even when it isn't. Matching loudness makes it easier to compare tone. For a worked example, see [Level Guitar Patches with MeterMaid](https://reverentgeek.com/leveling-guitar-patches-with-tauri/).
 
 ## Download
 
@@ -20,13 +20,13 @@ macOS builds are signed with an Apple Developer ID and **notarized** by Apple, s
 
 ## Readouts
 
-- **Integrated** loudness (gated), LUFS — the overall "how loud is this patch" number
+- **Integrated** loudness (gated), LUFS — the overall loudness of the whole take
 - **Short-term** (3 s) and **Momentary** (400 ms) loudness, LUFS
 - **Loudness Range (LRA)**, LU
 - **True Peak**, dBTP — one bar per channel for a stereo pair
 - **Bar meters** — vertical bars for True Peak, Momentary, Short-term, and Integrated, in that order. True Peak and Momentary carry a marker that holds the recent peak briefly and then falls back; Short-term has a marker that follows the bar slowly. The numbers above those bars show the marker, so they stay readable.
 - **Spectrum analyzer** (optional, off by default) — log-frequency, peak-hold, with dB and frequency grid
-- **Leveling target / suggested gain** helper — set a target LUFS (−23 by default), and it shows the gain change that would get you there
+- **Suggested gain** helps you match levels while keeping peaks within your limit
 
 ### Loudness scales
 
@@ -44,17 +44,30 @@ On the four LU scales, 0 LU is the leveling target and the bars are green below 
 
 The loudness math uses the [`ebur128`](https://crates.io/crates/ebur128) crate (a pure-Rust implementation of BS.1770, the same algorithm behind ffmpeg's `ebur128` filter). Audio is captured with [`cpal`](https://crates.io/crates/cpal), and the spectrum is computed using [`rustfft`](https://crates.io/crates/rustfft).
 
-## Using the meter
+## Match loudness across sounds
 
-**Integrated** loudness, and therefore the **Suggested gain** value, is a *long-term average* of the entire take since you started (or last reset) the measurement, per the EBU R128 standard. It describes the overall loudness of a whole performance rather than the moment-to-moment level.
+1. Choose your input and click **Start**. Perform or play back a short passage that includes a loud section.
+2. Use the **Whole take** reading as your **Target** if you want to match that sound. Otherwise, try the default of −23 LUFS.
+3. Switch to the sound you want to match, press **Reset** or **Space**, and measure a comparable passage. Follow the suggestion above the meters to adjust the level going into MeterMaid.
+4. Reset and measure again after each adjustment. When the meter says **On target**, the difference is within 1 LU, roughly 1 dB.
 
-Because it averages everything heard so far, **Suggested gain** won't jump when you change your volume mid-measurement. The earlier (louder or quieter) signal is still part of the average. The live **Short-term** and **Momentary** readouts react instantly, but the Integrated and Suggested gain deliberately lag.
+Hover over a reading or select its **?** button for help. **Right now** follows brief accents, **Last 3 seconds** follows a phrase, and **Whole take** covers everything since Start or Reset. **Peak level** catches brief spikes that can distort even when the overall sound is quiet.
 
-So to dial in a level:
+### Why a take might stay below target
 
-1. Make your change (e.g., adjust the patch or guitar volume).
-2. Click **Reset** or press **Space** (when focus is outside an input, dropdown, or button). Reset restarts the integrated measurement while keeping the audio device running.
-3. Play for a few representative seconds, and **Suggested gain** will settle on the new value.
+**Peak limit** is the highest level you want even a brief sound to reach. The default of −1 dBTP leaves a little room below the digital maximum. MeterMaid measures your sound and suggests a change. You control the volume.
+
+Suppose matching the target would take a 17.1 dB boost, but the highest peak can only go up 12.2 dB before reaching the limit. MeterMaid suggests **+12.2 dB** and explains that you’ll still be 4.9 dB below target. Try a lower target for all the sounds you’re comparing or use gentle compression to soften brief peaks. The suggestion assumes a simple volume change and caps predicted peaks at 0 dBTP even if you set a higher limit. Check again with the loudest part of the performance or recording.
+
+### Read a stopped measurement
+
+Click **Stop** to freeze the last take, including the bars, peak warnings and elapsed time. Hover over the status to check which input and channels you measured. Changing the target or peak limit recalculates the advice for that take. A successful Start clears the readings. If any audio was missed, measure again before adjusting.
+
+The spectrum shows the peak amplitude of the mono mix in each frequency band in dBFS. Use the channel true peaks in dBTP to check for clipping. The spectrum calibration changed after 0.8.0, so the same tone can read about 6 dB higher than in earlier versions.
+
+## Always on Top
+
+Click the pin at the right of the toolbar to keep MeterMaid visible while you work in another app. A filled green pin means the window is pinned. Click it again to unpin. The setting stays with that window when you switch between regular and compact views. Each new window starts unpinned.
 
 ## Keyboard shortcuts
 
@@ -67,7 +80,7 @@ With the MeterMaid window active:
 | M | Toggle spectrum Max Hold. |
 | C | Toggle compact view. |
 
-S and M work whenever focus is outside a text field (Target, Clip ceiling) and the About dialog is closed. Picking a device or clicking a button leaves them live. Hold no modifier keys; holding the letter down does not repeat the action.
+S, M and C work whenever focus is outside a text field (Target, Peak limit) and no modal dialog is open. Picking a device or clicking a button leaves them live. Hold no modifier keys; holding the letter down does not repeat the action.
 
 ## Audio source
 
@@ -77,7 +90,7 @@ The app meters any **input device** the OS exposes. To meter a hardware unit’s
 
 ## Settings
 
-MeterMaid remembers your setup between launches: the window size, position, and monitor, as well as the selected device, channels, sample rate, target LUFS, clip ceiling, loudness scale, and the display options in the Settings panel (bar meters, true-peak readout, Momentary / Short-term readouts, suggested gain, spectrum analyzer, compact view). Restored selections are re-validated against the hardware actually present. If the saved device is gone, it falls back to the system default with a notice, and invalid channels or sample rates fall back gracefully. If the monitor the window was last on has been disconnected, the window is recentered on an available display rather than restored off-screen.
+MeterMaid remembers your setup between launches: the window size, position, and monitor, as well as the selected device, channels, sample rate, target LUFS, peak limit, loudness scale, and the display options in the Settings panel (bar meters, true-peak readout, Momentary / Short-term readouts, suggested gain, spectrum analyzer, compact view). Restored selections are re-validated against the hardware actually present. If the saved device is gone, it falls back to the system default with a notice, and invalid channels or sample rates fall back gracefully. If the monitor the window was last on has been disconnected, the window is recentered on an available display rather than restored off-screen.
 
 Enable **Auto-start** to begin capturing on launch whenever a valid saved device and channels are restored.
 

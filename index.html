@@ -31,27 +31,41 @@
         </svg>
         <span>MeterMaid</span>
       </div>
-      <select id="device" class="device-select" title="Input device"></select>
-      <button id="start" class="btn btn-primary" title="Start capturing (S)">Start</button>
-      <button id="reset" class="btn btn-reset" hidden title="Restart the integrated measurement — click after changing a patch (or press Space)">↻ <span class="label-full">Reset measurement</span><span class="label-short">Reset</span></button>
-      <button id="stop" class="btn" hidden title="Stop capturing (S)">Stop</button>
-      <span id="elapsed" class="elapsed" hidden title="How long the Integrated measurement has been running, since Start or the last Reset"><span class="label-full">Measured for </span><span id="elapsedTime">00:00</span></span>
+      <select id="device" aria-label="Input device" class="device-select" title="Input device"></select>
+      <button id="start" disabled class="btn btn-primary" title="Measure the selected input (S). Include the loudest part of your performance or recording.">Start</button>
+      <button id="reset" class="btn btn-reset" hidden title="Start a fresh measurement after changing the sound or level (Space).">↻ <span class="label-full">Reset measurement</span><span class="label-short">Reset</span></button>
+      <button id="stop" class="btn" hidden title="Freeze this take so you can read the results (S).">Stop</button>
+      <span id="elapsed" class="elapsed" hidden title="Time since Start or Reset, including pauses. Compare similar passages of the same length."><span class="label-full">Measured for </span><span id="elapsedTime">00:00</span></span>
       <button id="dropFlag" class="drop-flag" type="button" hidden aria-expanded="false" aria-controls="dropBanner" title="Some audio was missed. Click for details.">⚠<span class="label-full"> Audio dropped</span></button>
-      <span id="status" class="status">stopped</span>
+      <span id="status" role="status" class="status">stopped</span>
       <button id="settingsToggle" class="btn btn-small" type="button" aria-expanded="false" aria-controls="settingsPanel" title="Channels, sample rate, and display options">Settings</button>
       <button id="compactToggle" class="btn btn-small" type="button" aria-pressed="false" title="Compact view: hide the settings rows so several meters fit side by side (C)">Compact</button>
+      <button id="pinToggle" class="btn btn-small" type="button" disabled aria-label="Always on Top" aria-pressed="false" title="Keep MeterMaid on top">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+          <g transform="rotate(35 12 12)">
+            <path d="M8 3h8l-1 2v5l4 4v1H5v-1l4-4V5Z" />
+            <path d="M12 15v7" />
+          </g>
+        </svg>
+      </button>
     </header>
+    <div id="pinNotice" role="status" hidden></div>
 
-    <div id="settingsPanel" class="config-row" hidden>
-      <div class="cfg-group">
+    <div id="settingsPanel" class="config-row" aria-label="Settings" hidden>
+      <div class="cfg-heading">Settings <button type="button" id="settingsClose" class="btn btn-small">Done</button></div>
+      <div class="cfg-group" role="group" aria-labelledby="inputHeading">
+        <strong id="inputHeading">Input</strong>
         <span class="cfg-field">
           <label for="channels">Channels</label>
-          <select id="channels" class="cfg-select" title="Source channels to meter"></select>
+          <select id="channels" class="cfg-select" title="Choose the channels carrying the sound you want to measure. Use a pair for stereo or a single channel for mono."></select>
         </span>
         <span class="cfg-field">
           <label for="rate">Sample rate</label>
-          <select id="rate" class="cfg-select" title="Sample rate"></select>
+          <select id="rate" class="cfg-select" title="How often the interface measures sound. Use your interface’s current rate if you’re unsure."></select>
         </span>
+      </div>
+      <div class="cfg-group" role="group" aria-labelledby="displayHeading">
+        <strong id="displayHeading">Display</strong>
         <span class="cfg-field">
           <label for="meterScale">Loudness scale</label>
           <select id="meterScale" class="cfg-select" title="Range of the Momentary, Short-term, and Integrated bars. The +9 and +18 scales are in LU around the leveling target: green below −1 LU, yellow within ±1 LU, red above +1 LU. The EBU scales fix the target at −23 LUFS (EBU R 128); the LU scales use your own target.">
@@ -62,21 +76,19 @@
             <option value="lu18">+18 LU</option>
           </select>
         </span>
-      </div>
-      <div class="cfg-group">
         <label class="check" title="Show the vertical loudness and true-peak bar meters">
           <input id="showMeters" type="checkbox" checked />
           Bar meters
         </label>
         <label class="check" title="Show the numbers above the True Peak bars">
           <input id="showTpReadout" type="checkbox" checked />
-          True peak readout
+          Peak level
         </label>
         <label class="check" title="Show the numbers above the Momentary and Short-term bars">
           <input id="showMsReadouts" type="checkbox" checked />
-          M / S readouts
+          Right now and Last 3 seconds
         </label>
-        <label class="check" title="Show the gain change that would bring the Integrated loudness to the leveling target">
+        <label class="check" title="Show how much to raise or lower the level based on the whole take and your peak limit.">
           <input id="showSuggestedGain" type="checkbox" checked />
           Suggested gain
         </label>
@@ -84,6 +96,9 @@
           <input id="showSpectrum" type="checkbox" />
           Spectrum analyzer
         </label>
+      </div>
+      <div class="cfg-group" role="group" aria-labelledby="appHeading">
+        <strong id="appHeading">Application</strong>
         <label class="check" title="Start capturing automatically on launch when the saved device is available">
           <input id="autostart" type="checkbox" />
           Auto-start
@@ -94,7 +109,7 @@
 
     <div id="resetHint" class="hint" hidden>
       <span class="hint-icon" aria-hidden="true">↻</span>
-      <span class="hint-text">Changed your patch? Click <strong>Reset</strong>, then play a few seconds — <strong>Suggested gain</strong> will settle on the new level.</span>
+      <span class="hint-text">Use the same passage for each comparison. Press <strong>Reset</strong> after changing the sound or level. Hover over a reading for help.</span>
       <button id="hintDismiss" class="hint-dismiss" type="button" title="Got it" aria-label="Dismiss hint">Got it</button>
     </div>
 
@@ -112,7 +127,7 @@
       <span class="update-icon" aria-hidden="true">⚠</span>
       <div class="update-body">
         <span id="dropMessage" class="update-message" role="status"></span>
-        <span class="update-notes">Integrated loudness and the true-peak max may not include everything that was played. Press Reset to start a fresh measurement. If it keeps happening, close other busy apps or try a larger buffer size on your audio interface.</span>
+        <span class="update-notes">The meter may have missed a peak. Press Reset to start a fresh measurement. If it keeps happening, close other busy apps or try a larger buffer size on your audio interface.</span>
       </div>
       <button id="dropDismiss" class="update-dismiss" type="button" title="Dismiss" aria-label="Dismiss dropped-audio details">×</button>
     </div>
@@ -128,8 +143,8 @@
     </div>
 
     <section class="target-row">
-      <div class="target-group">
-        <label for="target" title="The loudness you are leveling to — drives the suggested gain and the target band on the loudness bars">Leveling target</label>
+      <div class="target-group" data-help="target">
+        <label for="target">Target</label>
         <div class="num-field">
           <input id="target" class="num-input" type="number" value="-23" step="0.5" />
           <span class="num-steppers">
@@ -138,20 +153,30 @@
           </span>
         </div>
         <span class="unit-inline">LUFS</span>
-        <span id="ebuTag" class="ebu-tag" hidden title="An EBU loudness scale is selected, which fixes the leveling target at −23 LUFS. Choose another Loudness scale in Settings to set your own target.">EBU R 128</span>
+        <span id="ebuTag" class="ebu-tag" hidden title="The EBU scale locks the target at −23 LUFS. Choose Full range in Settings to change it.">EBU R 128</span>
       </div>
 
       <span class="spacer"></span>
-      <div class="delta" id="delta" title="Gain change that would bring the Integrated loudness to the leveling target"><span class="delta-label">Suggested gain</span> <strong>—</strong></div>
+      <div class="delta" id="delta" data-help="gain">
+        <span class="gain-heading"><span class="delta-label">Suggested gain</span></span>
+        <span class="gain-value">
+          <svg class="gain-warning" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z"/>
+            <path d="M12 9v4.5M12 17h.01"/>
+          </svg>
+          <strong>—</strong>
+        </span>
+        <span id="gainDetail"></span>
+      </div>
       <span class="spacer"></span>
 
-      <div class="target-group">
-        <label for="ceiling" title="True-peak level that counts as clipping">Clip ceiling</label>
+      <div class="target-group" data-help="limit">
+        <label for="ceiling">Peak limit</label>
         <div class="num-field">
           <input id="ceiling" class="num-input" type="number" value="-1" step="0.5" />
           <span class="num-steppers">
-            <button type="button" class="num-step" data-for="ceiling" data-dir="up" tabindex="-1" aria-label="Increase ceiling"></button>
-            <button type="button" class="num-step" data-for="ceiling" data-dir="down" tabindex="-1" aria-label="Decrease ceiling"></button>
+            <button type="button" class="num-step" data-for="ceiling" data-dir="up" tabindex="-1" aria-label="Increase peak limit"></button>
+            <button type="button" class="num-step" data-for="ceiling" data-dir="down" tabindex="-1" aria-label="Decrease peak limit"></button>
           </span>
         </div>
         <span class="unit-inline">dBTP</span>
@@ -161,36 +186,38 @@
     <section id="plots" class="plots">
       <div id="metersPanel" class="meters-panel">
         <div class="meter-heads">
-          <div class="meter-head" id="tpCard" title="True peak: the inter-sample peak level right now, with the highest value since Start or the last Reset shown as max. A stereo pair gets one bar per channel; the numbers are the louder of the two. The number and the marker on each bar hold the recent peak briefly, then fall back.">
-            <div class="label"><span class="label-full">True Peak</span><span class="label-short">TP</span> <span class="clip-flag" id="clipFlag">CLIP</span></div>
+          <div class="meter-head" id="tpCard" data-help="peak">
+            <div class="label"><span class="label-full">Peak level</span><span class="label-short">Peak</span> <span class="clip-flag" id="clipFlag">LIMIT</span></div>
             <div class="value" id="truePeak">—</div>
-            <div class="unit">dBTP</div>
-            <div class="subvalue">max <span id="truePeakMax">—</span></div>
+            <div class="unit">True peak · dBTP</div>
+            <div class="subvalue">Max <span id="truePeakMax">—</span></div>
           </div>
-          <div class="meter-head ms" title="Momentary loudness: the most recent 400 ms. The number and the marker hold the recent peak briefly, then fall back to the bar.">
-            <div class="label"><span class="label-full">Momentary</span><span class="label-short">M</span></div>
+          <div class="meter-head ms" data-help="note">
+            <div class="label"><span class="label-full">Right now</span><span class="label-short">Now</span></div>
             <div class="value" id="momentary">—</div>
-            <div class="unit">LUFS</div>
+            <div class="unit">Momentary · LUFS</div>
           </div>
-          <div class="meter-head ms" title="Short-term loudness: the most recent 3 seconds. The number and the marker follow the bar slowly so they stay readable.">
-            <div class="label"><span class="label-full">Short-term</span><span class="label-short">S</span></div>
+          <div class="meter-head ms" data-help="phrase">
+            <div class="label"><span class="label-full">Last 3 seconds</span><span class="label-short">3 sec</span></div>
             <div class="value" id="shortTerm">—</div>
-            <div class="unit">LUFS</div>
+            <div class="unit">Short-term · LUFS</div>
           </div>
-          <div class="meter-head" title="Integrated loudness: the whole measurement since Start or the last Reset. Loudness range (LRA) covers the same period.">
-            <div class="label"><span class="label-full">Integrated</span><span class="label-short">I</span></div>
+          <div class="meter-head" data-help="take">
+            <div class="label"><span class="label-full">Whole take</span><span class="label-short">Take</span></div>
             <div class="value" id="integrated">—</div>
-            <div class="unit">LUFS</div>
-            <div class="subvalue">LRA <span id="lra">—</span> LU</div>
+            <div class="unit">Integrated · LUFS</div>
+            <div class="subvalue"><span class="label-full">Range</span><span class="label-short">LRA</span> <span id="lra">—</span> LU</div>
           </div>
         </div>
+        <div id="peakNotice" hidden></div>
         <div id="metersWrap" class="meters-wrap">
-          <canvas id="meters"></canvas>
+          <canvas id="meters" aria-label="True peak and loudness meters" aria-describedby="truePeak truePeakMax momentary shortTerm integrated"></canvas>
         </div>
       </div>
       <div id="spectrumPanel" class="spectrum-panel">
         <div class="spectrum-controls">
-          <label class="guide-pick" title="Draw a calibrated noise curve behind the bars, anchored at the Target loudness — what pink/brown noise at your target would look like on this meter">
+          <span class="spectrum-help" data-help="spectrum">Spectrum</span>
+          <label class="guide-pick" title="Compare the balance of bass and treble with a reference sound. Brown noise has more bass than pink noise. Choose None to hide the line.">
             Guide
             <select id="guide" class="cfg-select">
               <option value="" selected>None</option>
@@ -207,7 +234,7 @@
           <button id="clearRef" class="btn btn-small" type="button" title="Remove the reference curve" disabled>Clear ref</button>
         </div>
         <div class="spectrum-wrap">
-          <canvas id="spectrum"></canvas>
+          <canvas id="spectrum" aria-label="Frequency spectrum in dBFS"></canvas>
         </div>
       </div>
     </section>

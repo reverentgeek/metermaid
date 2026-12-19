@@ -32,7 +32,7 @@ pub struct Metrics {
     pub true_peak_ch_db: Vec<f64>,
     /// Per-channel held true-peak maximum, dBTP, in the same order.
     pub true_peak_ch_max_db: Vec<f64>,
-    /// Log-spaced spectrum magnitudes, dB.
+    /// Log-spaced mono spectrum peak magnitudes, dBFS.
     pub spectrum: Vec<f32>,
     pub sample_rate: u32,
     pub channels: u16,
@@ -63,6 +63,7 @@ pub struct Analyzer {
     generation: u64,
     fft: Arc<dyn Fft<f32>>,
     window: Vec<f32>,
+    amplitude_scale: f32,
     /// Reused scratch for the de-interleaved analyzer-channel samples.
     inter: Vec<f32>,
 }
@@ -77,7 +78,7 @@ impl Analyzer {
     pub fn new() -> Self {
         let fft = FftPlanner::<f32>::new().plan_fft_forward(FFT_SIZE);
         // Hann window.
-        let window = (0..FFT_SIZE)
+        let window: Vec<f32> = (0..FFT_SIZE)
             .map(|i| {
                 let x = std::f32::consts::PI * i as f32 / (FFT_SIZE as f32 - 1.0);
                 x.sin().powi(2)
@@ -93,18 +94,28 @@ impl Analyzer {
             live_peaks: Vec::new(),
             generation: 0,
             fft,
+            // Positive bins carry half a real sinusoid's amplitude. Use the
+            // actual Hann sum to compensate for its coherent gain as well.
+            amplitude_scale: 2.0 / window.iter().sum::<f32>(),
             window,
             inter: Vec::new(),
         }
     }
 
-    /// (Re)initialize for a new stream. Fails only on invalid analyzer params.
+    /// Start measuring one or two distinct zero-based channels.
+    /// Invalid selections and sample rates leave the previous measurement intact.
     pub fn configure(
         &mut self,
         sample_rate: u32,
         sel: Vec<usize>,
         device_channels: usize,
     ) -> Result<(), String> {
+        if device_channels == 0 || sel.iter().any(|&index| index >= device_channels) {
+            return Err("Channel selection outside the device frame".into());
+        }
+        if !(1..=2).contains(&sel.len()) || (sel.len() == 2 && sel[0] == sel[1]) {
+            return Err("Select one or two distinct channels".into());
+        }
         let ch = sel.len() as u32;
         self.ebu = Some(
             EbuR128::new(ch, sample_rate, Mode::all())
@@ -119,6 +130,11 @@ impl Analyzer {
         self.live_peaks.resize(ch as usize, 0.0);
         self.generation += 1;
         Ok(())
+    }
+
+    /// Identifies the current measurement across asynchronous command replies.
+    pub fn generation(&self) -> u64 {
+        self.generation
     }
 
     /// Tear down the active measurement (called on Stop).
@@ -145,7 +161,7 @@ impl Analyzer {
             let base = f * stride;
             let mut m = 0.0f32;
             for &ci in &self.sel {
-                let s = data.get(base + ci).copied().unwrap_or(0.0);
+                let s = data[base + ci];
                 self.inter.push(s);
                 m += s;
             }
@@ -200,9 +216,10 @@ impl Analyzer {
         self.fft.process(&mut buf);
 
         let half = FFT_SIZE / 2;
-        // Coherent gain of a Hann window is 0.5, so scale by 2.
-        let norm = 2.0 / (FFT_SIZE as f32);
-        let mag: Vec<f32> = buf[..half].iter().map(|c| c.norm() * norm).collect();
+        let mag: Vec<f32> = buf[..half]
+            .iter()
+            .map(|c| c.norm() * self.amplitude_scale)
+            .collect();
 
         let f_lo = 20.0f32;
         let f_hi = (sr as f32 / 2.0).min(20_000.0);
@@ -282,6 +299,44 @@ mod tests {
     }
 
     // --- Channel selection / de-interleave ---------------------------------
+
+    #[test]
+    fn invalid_configuration_preserves_the_current_measurement() {
+        let mut a = analyzer(48_000, 6, vec![2, 5]);
+        let frame = [0., 0., 0.25, 0., 0., 0.75];
+        a.process(&frame);
+        let generation = a.generation;
+        for (stride, sel) in [
+            (0, vec![0]),
+            (2, vec![]),
+            (2, vec![2]),
+            (2, vec![0, 2]),
+            (2, vec![1, 1]),
+            (4, vec![0, 1, 2]),
+        ] {
+            assert!(a.configure(44_100, sel, stride).is_err());
+        }
+        a.process(&frame);
+        assert_eq!(a.generation, generation);
+        assert_eq!(a.sample_rate, 48_000);
+        assert_eq!(a.mono_ring, [0.5, 0.5]);
+    }
+
+    #[test]
+    fn spectrum_reports_bin_centered_peak_amplitude_in_dbfs() {
+        for rate in [44_100, 48_000] {
+            let mut a = analyzer(rate, 1, vec![0]);
+            let hz = rate as f32 * 80.0 / FFT_SIZE as f32;
+            for (amplitude, expected) in [(1.0, 0.0), (0.5, -6.0206), (0.0, SPECTRUM_FLOOR)] {
+                a.process(&mono_sine(hz, amplitude, 0.1, rate));
+                let peak = a.spectrum().into_iter().fold(SPECTRUM_FLOOR, f32::max);
+                assert!(
+                    (peak - expected).abs() < 0.1,
+                    "{rate} Hz, {amplitude}: {peak}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn deinterleave_picks_selected_channel() {

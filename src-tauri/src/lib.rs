@@ -4,7 +4,7 @@ mod mac_permissions;
 
 use std::sync::mpsc::{self, Sender, SyncSender};
 
-use audio::{Command, DeviceConfig, DeviceInfo, StreamInfo};
+use audio::{Command, DeviceConfig, DeviceInfo, Started};
 use metermaid_dsp::{NoiseKind, NoiseReference};
 use tauri::{Emitter, State};
 
@@ -13,12 +13,11 @@ struct AppState {
     tx: Sender<Command>,
 }
 
-// The four commands below are declared `(async)` so Tauri runs them on a
+// The five commands below are declared `(async)` so Tauri runs them on a
 // background thread pool: plain sync commands run on the main thread, and
 // these all block — device enumeration/config can load ASIO drivers (seconds)
 // and the capture commands wait on the engine thread's reply — which would
-// visibly freeze the webview meanwhile. `reset_integrated` and `asio_build`
-// stay sync: they never block.
+// visibly freeze the webview meanwhile.
 
 #[tauri::command(async)]
 fn list_devices(include_asio: bool) -> Result<Vec<DeviceInfo>, String> {
@@ -32,15 +31,17 @@ fn get_device_config(device: Option<String>) -> Result<DeviceConfig, String> {
 
 #[tauri::command(async)]
 fn start_capture(
+    session_id: u64,
     device: Option<String>,
     sample_rate: Option<u32>,
     channels: Vec<u32>,
     state: State<AppState>,
-) -> Result<StreamInfo, String> {
-    let (reply, rx): (SyncSender<Result<StreamInfo, String>>, _) = mpsc::sync_channel(1);
+) -> Result<Started, String> {
+    let (reply, rx): (SyncSender<Result<Started, String>>, _) = mpsc::sync_channel(1);
     state
         .tx
         .send(Command::Start {
+            session_id,
             device,
             sample_rate,
             channels,
@@ -51,18 +52,23 @@ fn start_capture(
 }
 
 #[tauri::command(async)]
-fn stop_capture(state: State<AppState>) -> Result<(), String> {
+fn stop_capture(session_id: u64, state: State<AppState>) -> Result<(), String> {
     let (reply, rx): (SyncSender<()>, _) = mpsc::sync_channel(1);
     state
         .tx
-        .send(Command::Stop { reply })
+        .send(Command::Stop { session_id, reply })
         .map_err(|e| e.to_string())?;
     rx.recv().map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-fn reset_integrated(state: State<AppState>) -> Result<(), String> {
-    state.tx.send(Command::Reset).map_err(|e| e.to_string())
+#[tauri::command(async)]
+fn reset_integrated(session_id: u64, state: State<AppState>) -> Result<u64, String> {
+    let (reply, rx) = mpsc::sync_channel(1);
+    state
+        .tx
+        .send(Command::Reset { session_id, reply })
+        .map_err(|e| e.to_string())?;
+    rx.recv().map_err(|e| e.to_string())?
 }
 
 /// Whether this build links the ASIO SDK (x64 Windows only). The About dialog

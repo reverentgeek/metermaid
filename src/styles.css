@@ -32,8 +32,12 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  overflow: hidden;
+  overflow-y: auto;
   user-select: none;
+}
+
+body > * {
+  flex-shrink: 0;
 }
 
 /* ---- Toolbar ---- */
@@ -165,7 +169,7 @@ body {
   border-color: transparent;
 }
 
-/* In-session primary: Reset is the action users take between patches, so it
+/* In-session primary: Reset is the action users take between takes, so it
    carries the amber emphasis while capturing. Distinct from green Start and
    from red, which is reserved for clip/danger. */
 .btn-reset {
@@ -201,7 +205,7 @@ body {
 
 /* ---- Reset hint ---- */
 /* Shown once, the first time capture starts, to teach the core workflow: Reset
-   between patch changes. Amber-tinted to tie it to the Reset button it points
+   between measurements. Amber-tinted to tie it to the Reset button it points
    at. Dismissed (and remembered) on "Got it" or the first Reset click. */
 .hint {
   display: flex;
@@ -286,6 +290,31 @@ body.no-suggested-gain .hint {
   padding: 4px 10px;
   font-size: 12px;
 }
+#pinToggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 4px 6px;
+}
+#pinToggle[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--bg);
+}
+#pinToggle[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+#pinToggle[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.65;
+}
+#pinNotice {
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--accent-amber);
+}
+body.compact #pinToggle {
+  order: 12;
+}
 .error-dismiss {
   background: transparent;
   border: none;
@@ -354,21 +383,79 @@ body.no-suggested-gain .hint {
 }
 
 /* ---- Config row ---- */
-/* Two groups, the capture selects and the display toggles, pushed to opposite
-   ends. When the row runs out of width the toggles drop to a second line as a
-   unit (space-between leaves a lone group at the left edge) instead of
-   stranding the last one or two; only then does a group wrap internally, and a
-   label never parts from its select. */
 .config-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 8px 16px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 16px;
+  padding: 14px 16px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
   font-size: 13px;
+}
+
+.cfg-heading {
+  display: none;
+}
+
+.cfg-group {
+  align-content: start;
+  max-width: 100%;
+}
+
+.cfg-group > strong {
+  width: 100%;
+  font-size: 12px;
+}
+
+.cfg-group + .cfg-group {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+
+.cfg-group .cfg-field {
+  width: 100%;
+}
+
+.cfg-group:last-child {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.config-row[aria-modal] {
+  position: fixed;
+  z-index: 90;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(400px, calc(100% - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 0 0 100vmax rgba(5, 7, 11, 0.72);
+}
+
+.config-row[aria-modal] .cfg-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.config-row[aria-modal] .cfg-group + .cfg-group {
+  padding: 12px 0 0;
+  border-left: none;
+  border-top: 1px solid var(--line);
+}
+
+body.settings-modal {
+  overflow: hidden;
+}
+
+body.settings-modal > :not(#settingsPanel):not(#aboutModal) {
+  pointer-events: none;
 }
 
 .config-row label {
@@ -424,7 +511,7 @@ body.no-suggested-gain .hint {
 /* ---- Meter heads ---- */
 /* The numeric readouts, one per bar and in the same order, sitting directly
    above the bar they belong to. The side padding matches the meter canvas's
-   scale gutter (PLOT_PAD_LEFT / METER_PAD_RIGHT in main.ts) so each head is
+   scale gutter (PLOT_PAD_LEFT / METER_PAD_RIGHT in rendering.ts) so each head is
    centered over its bar. main.ts sets .wide / .tight from the column width,
    the column count (one per bar; the True Peak head spans its per-channel
    bars), and .lu-axis when the canvas reserves a right gutter for the LU
@@ -554,6 +641,21 @@ body.no-suggested-gain .hint {
 
 #tpCard.clipping .value {
   color: var(--accent-hot);
+}
+
+/* Reaching the limit or recalling an earlier warning is not an overage. */
+.meters-panel:not(.over-limit) #tpCard.clipping {
+  background: rgba(242, 193, 78, 0.08);
+  box-shadow: inset 0 0 0 1px var(--accent-amber);
+}
+
+.meters-panel:not(.over-limit) #tpCard.clipping .value,
+.meters-panel:not(.over-limit) #peakNotice {
+  color: var(--accent-amber);
+}
+
+.meters-panel:not(.over-limit) .clip-flag {
+  background: var(--accent-amber);
 }
 
 /* ---- Target row ---- */
@@ -707,8 +809,10 @@ body.no-suggested-gain .hint {
 
 .delta {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
   font-size: 14px;
   color: var(--muted);
 }
@@ -720,14 +824,65 @@ body.no-suggested-gain .hint {
   letter-spacing: 0.6px;
 }
 
+.gain-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gain-warning {
+  display: none;
+  flex: none;
+  color: var(--accent-hot);
+}
+
+.delta[data-state="risk"] .gain-warning {
+  display: block;
+}
+
 .delta strong {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   color: var(--text);
-  font-size: 16px;
+  font-size: 20px;
 }
 
-.delta.hot strong {
+.delta[data-state="target"] strong {
+  color: var(--accent);
+}
+
+.delta[data-state="adjust"] strong {
+  color: var(--accent-amber);
+}
+
+#peakNotice {
   color: var(--accent-hot);
+}
+
+#gainDetail {
+  text-wrap: balance;
+}
+
+#gainDetail:not(:empty),
+#peakNotice {
+  flex-basis: 100%;
+  white-space: normal;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#gainDetail:empty {
+  display: none;
+}
+
+#peakNotice {
+  flex: none;
+  padding: 2px 4px 6px;
+}
+
+:focus-visible {
+  outline: 2px solid #8cbaff;
+  outline-offset: 2px;
 }
 
 /* ---- Spectrum controls ---- */
@@ -770,8 +925,7 @@ body.no-suggested-gain .hint {
    absolutely positioned in its wrapper so its size always follows the flex
    layout rather than its own backing-store dimensions. */
 .plots {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   display: flex;
   gap: 12px;
   padding: 12px 16px 16px;
@@ -786,7 +940,6 @@ body.no-suggested-gain .hint {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
 }
 
 .meters-panel {
@@ -810,7 +963,7 @@ body.no-suggested-gain .hint {
   position: relative;
   flex: 1;
   min-width: 0;
-  min-height: 0;
+  min-height: 112px;
 }
 
 #meters,
@@ -935,6 +1088,38 @@ body.compact .plots {
   padding: 8px 10px 10px;
 }
 
+/* Keep the input identifiable when the dropped-audio flag appears. */
+@media (min-width: 900px) and (max-width: 1080px) {
+  .toolbar .label-full {
+    display: none;
+  }
+
+  .toolbar .label-short {
+    display: inline;
+  }
+}
+
+@media (min-width: 800px) {
+  .target-row {
+    display: grid;
+    grid-template-columns: 1fr minmax(220px, 1.2fr) 1fr;
+  }
+
+  .target-row .spacer {
+    display: none;
+  }
+
+  .target-group:last-child {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .target-group.ebu {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+}
+
 /* ---- Narrow window ---- */
 /* The toolbar no longer fits one line below ~900px, so it splits into two
    deliberate rows instead of wrapping wherever it runs out: the transport and
@@ -959,6 +1144,10 @@ body.compact .plots {
 
   body:not(.compact) #settingsToggle {
     order: 11;
+  }
+
+  body:not(.compact) #pinToggle {
+    order: 13;
   }
 
   body:not(.compact) #compactToggle {
@@ -986,6 +1175,64 @@ body.compact .plots {
     flex-direction: column;
     padding: 8px 10px 10px;
     gap: 8px;
+  }
+}
+
+@media (max-height: 639px), (max-width: 480px) {
+  .shortcut-bar {
+    display: none;
+  }
+}
+
+@media (max-width: 799px) {
+  .target-row {
+    padding: 6px 10px;
+    justify-content: center;
+  }
+
+  .target-group {
+    gap: 6px;
+  }
+
+  .target-row .spacer {
+    display: none;
+  }
+
+  .delta {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .delta strong {
+    font-size: 17px;
+  }
+
+  .target-group.ebu .unit-inline {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  body.compact .toolbar {
+    column-gap: 5px;
+  }
+
+  body.compact .toolbar .btn {
+    padding-inline: 7px;
+  }
+
+  body:not(.compact) .toolbar {
+    padding: 8px 10px;
+    gap: 4px 6px;
+  }
+
+  .target-row {
+    row-gap: 3px;
+  }
+
+  .target-group.ebu {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 }
 
@@ -1086,4 +1333,118 @@ body.compact .plots {
 }
 .modal-close:hover {
   color: var(--text);
+}
+
+/* Measurement help stays outside the plot layout, including in Compact. */
+.help-button {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  width: 17px;
+  height: 17px;
+  margin: 0 0 1px 5px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #647089;
+  background: transparent;
+  color: #b2bed4;
+  font: 600 11px/1 Inter, sans-serif;
+  cursor: help;
+}
+
+.target-group .help-button {
+  margin-left: -4px;
+  flex-shrink: 0;
+}
+
+.help-button:hover,
+.help-button:focus-visible {
+  color: var(--text);
+  background: #293a53;
+  border-color: #8cbaff;
+}
+
+.measurement-tip {
+  position: fixed;
+  z-index: 80;
+  width: min(304px, calc(100vw - 16px));
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid #43516a;
+  background: #1b2332;
+  color: #dce4f2;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.42);
+  font-size: 13px;
+  line-height: 1.45;
+  user-select: text;
+}
+
+.measurement-tip > strong {
+  color: white;
+  font-size: 14px;
+}
+
+.measurement-tip p {
+  margin: 6px 0 0;
+}
+
+.measurement-tip p:last-child {
+  color: #aecfff;
+}
+
+.spectrum-help {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.meters-panel.tight .label,
+.meters-panel.tight .subvalue {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.meters-panel.tight .help-button {
+  width: 14px;
+  height: 14px;
+  margin-left: 2px;
+  font-size: 10px;
+}
+
+.meters-panel.tight .clip-flag {
+  display: none;
+}
+
+.meters-panel:not(.wide) .meter-head .unit {
+  font-size: 10px;
+}
+
+.delta[data-state="risk"] strong,
+.delta[data-state="risk"] .gain-warning {
+  color: var(--accent-amber);
+}
+
+#gainDetail {
+  margin-top: 3px;
+  color: #c8d2e4;
+  line-height: 1.4;
+  font-weight: 400;
+}
+
+@media (min-width: 800px) {
+  .target-row {
+    grid-template-columns: 1fr minmax(250px, 1.5fr) 1fr;
+  }
+  .delta {
+    min-height: 64px;
+    align-content: center;
+  }
+}
+
+@media (min-width: 800px) and (max-width: 899px) {
+  .target-group {
+    gap: 6px;
+  }
+  .target-row {
+    padding-inline: 10px;
+  }
 }

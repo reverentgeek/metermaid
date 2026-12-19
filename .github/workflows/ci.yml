@@ -178,6 +178,12 @@ jobs:
       - name: Build frontend
         run: pnpm build
 
+      - name: Desktop UI regression tests
+        if: runner.os == 'Linux'
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:ui
+
       - name: Rustfmt
         run: cargo fmt --check
         working-directory: src-tauri
