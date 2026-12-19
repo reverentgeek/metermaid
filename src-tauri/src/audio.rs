@@ -21,6 +21,7 @@ const EMIT_INTERVAL: Duration = Duration::from_millis(33);
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct MeterUpdate {
+    session_id: u64,
     #[serde(flatten)]
     metrics: Metrics,
     /// Audio the realtime callback dropped on ring overrun since the current
@@ -29,19 +30,39 @@ struct MeterUpdate {
     /// true peak may not reflect everything that was played.
     dropped_ms: f64,
 }
+
+#[derive(Serialize)]
+pub struct Started {
+    #[serde(flatten)]
+    info: StreamInfo,
+    generation: u64,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StreamError {
+    session_id: u64,
+    message: String,
+}
+
 /// Commands sent from Tauri command handlers to the audio engine thread.
 pub enum Command {
     Start {
+        session_id: u64,
         device: Option<String>,
         sample_rate: Option<u32>,
         /// Zero-based source channel indices to meter (1 or 2 entries).
         channels: Vec<u32>,
-        reply: SyncSender<Result<StreamInfo, String>>,
+        reply: SyncSender<Result<Started, String>>,
     },
     Stop {
+        session_id: u64,
         reply: SyncSender<()>,
     },
-    Reset,
+    Reset {
+        session_id: u64,
+        reply: SyncSender<Result<u64, String>>,
+    },
 }
 
 /// Engine thread: owns the (non-Send) cpal stream + the SPSC consumer + the
@@ -63,7 +84,7 @@ pub fn engine_loop(rx: Receiver<Command>, app: AppHandle) {
     // The cpal stream is held only to keep capture alive (dropping it stops the
     // device); it is paired with its consumer and dropped-sample counter so all
     // three are torn down together.
-    let mut active: Option<Capture> = None;
+    let mut active: Option<(u64, Capture)> = None;
     let mut analyzer = Analyzer::new();
     let mut drain = Vec::new();
     // Overrun tally for the current measurement. Cleared wherever the analyzer
@@ -79,6 +100,7 @@ pub fn engine_loop(rx: Receiver<Command>, app: AppHandle) {
     loop {
         match rx.recv_timeout(EMIT_INTERVAL) {
             Ok(Command::Start {
+                session_id,
                 device,
                 sample_rate,
                 channels,
@@ -94,7 +116,13 @@ pub fn engine_loop(rx: Receiver<Command>, app: AppHandle) {
                 let on_error = move |message: String, fatal| {
                     eprintln!("audio stream error: {message}");
                     if fatal {
-                        let _ = err_app.emit("stream-error", message);
+                        let _ = err_app.emit(
+                            "stream-error",
+                            StreamError {
+                                session_id,
+                                message,
+                            },
+                        );
                     }
                 };
                 let result = (|| {
@@ -119,23 +147,36 @@ pub fn engine_loop(rx: Receiver<Command>, app: AppHandle) {
                     }
                     drain.resize(drain_chunk_len(capture.device_channels()), 0.0);
                     let info = capture.info().clone();
-                    active = Some(capture);
-                    Ok(info)
+                    active = Some((session_id, capture));
+                    Ok(Started {
+                        info,
+                        generation: analyzer.generation(),
+                    })
                 })();
                 let _ = reply.send(result);
             }
-            Ok(Command::Stop { reply }) => {
-                active = None;
-                analyzer.shutdown();
-                dropped_total = 0;
+            Ok(Command::Stop { session_id, reply }) => {
+                // A late stop from a failing stream must never close its successor.
+                if matches!(active, Some((id, _)) if id == session_id) {
+                    active = None;
+                    analyzer.shutdown();
+                    dropped_total = 0;
+                }
                 let _ = reply.send(());
             }
-            Ok(Command::Reset) => {
-                analyzer.reset();
-                dropped_total = 0;
+            Ok(Command::Reset { session_id, reply }) => {
+                let result = match active.as_mut() {
+                    Some((id, capture)) if *id == session_id => Ok(reset_measurement(
+                        capture,
+                        &mut analyzer,
+                        &mut dropped_total,
+                    )),
+                    _ => Err("Capture session is no longer active".into()),
+                };
+                let _ = reply.send(result);
             }
             Err(RecvTimeoutError::Timeout) => {
-                if let Some(active) = active.as_mut() {
+                if let Some((session_id, active)) = active.as_mut() {
                     loop {
                         let got = active.read(&mut drain);
                         if got == 0 {
@@ -158,6 +199,7 @@ pub fn engine_loop(rx: Receiver<Command>, app: AppHandle) {
                     }
                     // Non-blocking: drop this frame if the UI emit is behind.
                     let _ = emit_tx.try_send(MeterUpdate {
+                        session_id: *session_id,
                         metrics: analyzer.metrics(),
                         dropped_ms: dropped_ms(
                             dropped_total,
@@ -170,6 +212,33 @@ pub fn engine_loop(rx: Receiver<Command>, app: AppHandle) {
             Err(RecvTimeoutError::Disconnected) => break,
         }
     }
+}
+
+// Keep the reset boundary on the consumer thread, away from the callback.
+trait PendingAudio {
+    fn discard_pending(&mut self) -> usize;
+    fn take_dropped_samples(&self) -> u64;
+}
+
+impl PendingAudio for Capture {
+    fn discard_pending(&mut self) -> usize {
+        Capture::discard_pending(self)
+    }
+    fn take_dropped_samples(&self) -> u64 {
+        Capture::take_dropped_samples(self)
+    }
+}
+
+fn reset_measurement(
+    capture: &mut impl PendingAudio,
+    analyzer: &mut Analyzer,
+    dropped: &mut u64,
+) -> u64 {
+    capture.discard_pending();
+    capture.take_dropped_samples();
+    *dropped = 0;
+    analyzer.reset();
+    analyzer.generation()
 }
 
 /// Duration of `samples` interleaved samples on a `device_channels`-wide
@@ -189,6 +258,34 @@ mod tests {
         let mut a = Analyzer::new();
         a.configure(sample_rate, sel, device_channels).unwrap();
         a
+    }
+
+    #[test]
+    fn reset_discards_queued_impulses_and_pending_overruns() {
+        use std::cell::Cell;
+        struct Queue(Vec<f32>, Cell<u64>);
+        impl PendingAudio for Queue {
+            fn discard_pending(&mut self) -> usize {
+                std::mem::take(&mut self.0).len()
+            }
+            fn take_dropped_samples(&self) -> u64 {
+                self.1.take()
+            }
+        }
+        for stride in [1, 6] {
+            let mut a = analyzer(48_000, stride, vec![stride - 1]);
+            let mut pending = Queue(vec![1.; stride], Cell::new(8));
+            let mut dropped = 10;
+            let before = a.generation();
+            let after = reset_measurement(&mut pending, &mut a, &mut dropped);
+            assert_eq!(after, before + 1);
+            assert_eq!(pending.take_dropped_samples() + dropped, 0);
+            pending.0.extend(vec![0.; stride * 4800]);
+            a.process(&pending.0);
+            let m = a.metrics();
+            assert_eq!(m.true_peak_max_db, metermaid_dsp::PEAK_FLOOR);
+            assert_eq!(m.integrated, metermaid_dsp::LOUDNESS_FLOOR);
+        }
     }
 
     // Regression test for the multichannel drain-alignment bug: the engine used
@@ -243,11 +340,13 @@ mod tests {
         let mut a = analyzer(48_000, 1, vec![0]);
         a.process(&vec![0.25f32; 4800]);
         let update = MeterUpdate {
+            session_id: 42,
             metrics: a.metrics(),
             dropped_ms: 12.5,
         };
         let json = serde_json::to_value(&update).unwrap();
         let obj = json.as_object().unwrap();
+        assert_eq!(obj["sessionId"], 42);
         assert_eq!(obj["droppedMs"], 12.5);
         assert!(!obj.contains_key("metrics"), "metrics must be flattened");
         for key in ["integrated", "truePeakMaxDb", "spectrum", "generation"] {

@@ -53,3 +53,11 @@ cargo test
 - For larger changes, open an issue first to discuss the approach.
 
 By contributing you agree that your contributions are licensed under the [MIT License](LICENSE).
+
+## Desktop frontend tests
+
+Run `pnpm exec playwright install chromium` once after installing dependencies. Use `pnpm build && pnpm test:ui` after frontend changes. Playwright serves the built app on 127.0.0.1 port 4174 and simulates Tauri commands, settings and events without opening an audio device. Native audio and platform behavior still need separate testing. The website has its own test suite in `site/`.
+
+## Refresh the macOS app icon
+
+After editing `src-tauri/icons/metermaid.svg` or regenerating the shared icons, run `node scripts/macos-icon.mjs` on macOS. The script rebuilds only `src-tauri/icons/icon.icns` with transparent space for the Cmd+Tab highlight. Restart the development app or rebuild the app bundle to see the change.

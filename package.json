@@ -18,9 +18,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "test:ui": "playwright test",
     "preview": "vite preview",
     "tauri": "tauri",
-    "lint": "biome check && markdownlint-cli2 \"**/*.md\" \"#node_modules\" \"#site/node_modules\"",
+    "lint": "biome check && markdownlint-cli2 \"**/*.md\" \"#node_modules\" \"#site/node_modules\" \"#test-results\"",
     "format": "biome check --write",
     "prepare": "git config core.hooksPath .githooks || true"
   },
@@ -35,6 +36,7 @@
     "@biomejs/biome": "^2.6.11",
     "@fontsource/inter": "^5.3.2",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "@playwright/test": "1.66.0",
     "@tauri-apps/cli": "^2.13.1",
     "markdownlint-cli2": "^0.24.2",
     "typescript": "~7.0.2",

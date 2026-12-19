@@ -28,3 +28,6 @@ dist-ssr
 
 # Local research notes, not for committing
 /docs/research/
+
+/test-results/
+/playwright-report/

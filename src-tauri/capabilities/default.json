@@ -5,6 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "core:default",
+    "core:window:allow-set-always-on-top",
     "core:app:allow-version",
     "store:default",
     "window-state:default",
