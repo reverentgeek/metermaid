@@ -12,6 +12,7 @@ Standard invocations are in `package.json` scripts. The non-obvious ones:
 pnpm install              # also installs the git pre-commit hook via core.hooksPath
 pnpm tauri dev            # HMR applies UI edits live
 cargo test ebur128_matches_ffmpeg -- --ignored --nocapture   # optional ffmpeg cross-check (needs ffmpeg)
+pnpm screenshots          # rebuild the website + README screenshots and social card (scripts/screenshots/)
 ```
 
 Rust checks (clippy with `-D warnings`, `cargo test`) run from `src-tauri/`. `src-tauri/` is a **Cargo workspace root**: the app package plus shared library crates under `src-tauri/crates/`. `default-members` includes every crate, so a plain `cargo test`/`cargo clippy` there (as CI and the pre-commit hook run them) covers the crates too.
