@@ -19,6 +19,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "test:ui": "playwright test",
+    "screenshots": "pnpm build && playwright test -c scripts/screenshots/playwright.config.js",
     "preview": "vite preview",
     "tauri": "tauri",
     "lint": "biome check && markdownlint-cli2 \"**/*.md\" \"#node_modules\" \"#site/node_modules\" \"#test-results\"",

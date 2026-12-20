@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=block" rel="stylesheet">
+<style>
+	* { box-sizing: border-box; margin: 0; }
+	html, body { width: 1200px; height: 630px; overflow: hidden; }
+	body {
+		position: relative;
+		background:
+			radial-gradient(ellipse 620px 420px at 0 0, rgba(84, 224, 138, 0.09), transparent 70%),
+			#0a0c10;
+		color: #e8ecf4;
+		font-family: Inter, sans-serif;
+	}
+	body::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		opacity: 0.4;
+		background-image:
+			linear-gradient(to right, rgba(38, 44, 58, 0.35) 1px, transparent 1px),
+			linear-gradient(to bottom, rgba(38, 44, 58, 0.35) 1px, transparent 1px);
+		background-size: 48px 48px;
+	}
+	.copy { position: absolute; left: 73px; top: 52px; width: 470px; }
+	.brand { display: flex; align-items: center; gap: 16px; font: 700 34px "Space Grotesk"; }
+	.brand svg { width: 46px; height: 46px; }
+	h1 { margin-top: 30px; font: 700 58px/1.13 "Space Grotesk"; letter-spacing: -0.02em; }
+	.accent {
+		background: linear-gradient(90deg, #f2c14e, #54e08a);
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+	}
+	p { margin-top: 24px; color: #b6bfd0; font-size: 23px; line-height: 1.45; }
+	.platforms {
+		display: inline-flex; align-items: center; gap: 12px; margin-top: 34px;
+		padding: 10px 20px; border: 1px solid #262c3a; border-radius: 999px;
+		background: #11141b; font-size: 20px; font-weight: 600;
+	}
+	.platforms::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #54e08a; }
+	.url { margin-top: 34px; color: #54e08a; font-size: 20px; font-weight: 600; }
+	.shot {
+		position: absolute; right: 42px; top: 34px; width: 490px;
+		border: 1px solid #353d4f; border-radius: 12px; overflow: hidden;
+		box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+	}
+	.shot img { display: block; width: 100%; }
+</style>
+</head>
+<body>
+	<div class="copy">
+		<div class="brand">
+			<svg viewBox="88 88 336 336" aria-hidden="true">
+				<defs>
+					<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="416" x2="0" y2="96">
+						<stop offset="0%" stop-color="#54e08a"/><stop offset="55%" stop-color="#f2c14e"/><stop offset="100%" stop-color="#ff5d5d"/>
+					</linearGradient>
+				</defs>
+				<g fill="url(#m)">
+					<rect x="96" y="96" width="32" height="320" rx="12"/><rect x="144" y="166" width="32" height="250" rx="12"/>
+					<rect x="192" y="250" width="32" height="166" rx="12"/><rect x="240" y="294" width="32" height="122" rx="12"/>
+					<rect x="288" y="250" width="32" height="166" rx="12"/><rect x="336" y="166" width="32" height="250" rx="12"/>
+					<rect x="384" y="96" width="32" height="320" rx="12"/>
+				</g>
+			</svg>
+			MeterMaid
+		</div>
+		<h1>Real loudness numbers for <span class="accent">honest tone</span></h1>
+		<p>A free desktop LUFS meter with live bar meters. Level your tone at matched loudness.</p>
+		<div class="platforms">macOS · Windows · Linux</div>
+		<div class="url">getmetermaid.com</div>
+	</div>
+	<div class="shot"><img id="shot" alt=""></div>
+</body>
+</html>

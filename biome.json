@@ -11,7 +11,8 @@
 			"vite.config.ts",
 			"playwright.config.js",
 			"tests/desktop/**/*.js",
-			"scripts/macos-icon.mjs"
+			"scripts/macos-icon.mjs",
+			"scripts/screenshots/*.js"
 		]
 	},
 	"formatter": {
