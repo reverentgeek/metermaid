@@ -19,6 +19,9 @@ concurrency:
   group: site-deploy
   cancel-in-progress: false
 
+# Only calls the Netlify hook, so it needs no GitHub access.
+permissions: {}
+
 jobs:
   trigger-netlify:
     runs-on: ubuntu-latest
