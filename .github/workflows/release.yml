@@ -14,8 +14,8 @@ on:
       - "v*"
   workflow_dispatch:
 
-permissions:
-  contents: write
+# Each job asks for what it needs.
+permissions: {}
 
 jobs:
   # Create the draft release once, up front, and hand its id to every build job.
@@ -24,12 +24,14 @@ jobs:
   # across them. Creating it here and uploading by id keeps everything in one.
   create-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the draft release
     outputs:
       release_id: ${{ steps.create-release.outputs.release_id }}
     steps:
       - name: Create draft release
         id: create-release
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
             const tag = process.env.GITHUB_REF_NAME;
@@ -45,6 +47,8 @@ jobs:
 
   release:
     needs: create-release
+    permissions:
+      contents: write # upload assets to the draft release
     strategy:
       fail-fast: false
       matrix:
@@ -82,7 +86,9 @@ jobs:
       APPLE_SIGNING_ENABLED: ${{ secrets.APPLE_CERTIFICATE != '' }}
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       - name: Install Tauri system dependencies (Linux)
         if: runner.os == 'Linux'
@@ -102,18 +108,20 @@ jobs:
       # the ubuntu-*-arm image does not — without it the ARM bundle step fails
       # with "xdg-open binary not found".
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
           cache: pnpm
 
-      - uses: dtolnay/rust-toolchain@stable
+      # Pinned to a master commit, as the action requires; `toolchain` picks the Rust version.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
           key: ${{ matrix.target }}
@@ -172,10 +180,11 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
-      # Only export the Apple signing/notarization env when the certificate secret
-      # is present. Passing these as empty strings makes the Tauri bundler attempt
-      # `security import` on an empty cert and fail, so they must be absent (not
-      # empty) for unsigned builds.
+      # The build is two steps, of which exactly one runs, because the Apple
+      # variables must be absent (not empty) for an unsigned build: given empty
+      # strings, the Tauri bundler attempts `security import` on an empty cert and
+      # fails. Keeping them in the signed step's own `env` also hides them from
+      # every other step. Change `with` and the updater env in both.
       #
       # To enable signed, notarized macOS builds, add these repository secrets
       # (Settings -> Secrets and variables -> Actions):
@@ -185,43 +194,47 @@ jobs:
       #   APPLE_ID                   - Apple ID email used for notarization
       #   APPLE_PASSWORD             - app-specific password for that Apple ID
       #   APPLE_TEAM_ID              - 10-character Apple Developer Team ID
-      - name: Configure Apple signing & notarization
+      #
+      # Windows signing is configured through tauri.conf.json's
+      # bundle.windows.signCommand (e.g. Azure Trusted Signing or a local
+      # .pfx). Add it there plus any required secrets when you enable it.
+      #
+      # Updater signing — required now that bundle.createUpdaterArtifacts is
+      # enabled. Without these the build fails to sign the update bundle. The
+      # public counterpart lives in tauri.conf.json (plugins.updater.pubkey).
+      # The keypair was generated with an empty password, so the PASSWORD
+      # secret may be unset/empty; add both under Settings -> Secrets:
+      #   TAURI_SIGNING_PRIVATE_KEY          - contents of the generated key file
+      #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD - password for that key (empty here)
+      #
+      # Both upload to the single draft release created by the create-release job
+      # (passing releaseId stops tauri-action from creating its own, which is
+      # what caused duplicate drafts). Review and publish it manually once all
+      # matrix jobs have uploaded their assets.
+      - name: Build and release (signed macOS)
         if: ${{ runner.os == 'macOS' && env.APPLE_SIGNING_ENABLED == 'true' }}
-        run: |
-          {
-            echo "APPLE_CERTIFICATE<<__EOF__"
-            echo "${{ secrets.APPLE_CERTIFICATE }}"
-            echo "__EOF__"
-            echo "APPLE_CERTIFICATE_PASSWORD=${{ secrets.APPLE_CERTIFICATE_PASSWORD }}"
-            echo "APPLE_SIGNING_IDENTITY=${{ secrets.APPLE_SIGNING_IDENTITY }}"
-            echo "APPLE_ID=${{ secrets.APPLE_ID }}"
-            echo "APPLE_PASSWORD=${{ secrets.APPLE_PASSWORD }}"
-            echo "APPLE_TEAM_ID=${{ secrets.APPLE_TEAM_ID }}"
-          } >> "$GITHUB_ENV"
-
-      - name: Build and release
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Apple signing vars (when enabled) are injected via $GITHUB_ENV above.
-          #
-          # Windows signing is configured through tauri.conf.json's
-          # bundle.windows.signCommand (e.g. Azure Trusted Signing or a local
-          # .pfx). Add it there plus any required secrets when you enable it.
-          #
-          # Updater signing — required now that bundle.createUpdaterArtifacts is
-          # enabled. Without these the build fails to sign the update bundle. The
-          # public counterpart lives in tauri.conf.json (plugins.updater.pubkey).
-          # The keypair was generated with an empty password, so the PASSWORD
-          # secret may be unset/empty; add both under Settings -> Secrets:
-          #   TAURI_SIGNING_PRIVATE_KEY          - contents of the generated key file
-          #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD - password for that key (empty here)
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          args: ${{ matrix.args }}
+
+      - name: Build and release
+        if: ${{ !(runner.os == 'macOS' && env.APPLE_SIGNING_ENABLED == 'true') }}
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          # Upload to the single draft release created by the create-release job
-          # (passing releaseId stops tauri-action from creating its own, which is
-          # what caused duplicate drafts). Review and publish it manually once all
-          # matrix jobs have uploaded their assets.
           releaseId: ${{ needs.create-release.outputs.release_id }}
           args: ${{ matrix.args }}
