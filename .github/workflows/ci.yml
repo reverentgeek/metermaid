@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels that pull request's older run. Each push
+# to main has its own group, so every commit on main is checked to the end.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   # Detect which part of the monorepo changed so we can skip the expensive app
   # matrix on website-only changes (and skip the site build on app-only changes).
@@ -96,7 +102,13 @@ jobs:
         # windows-latest covers the x64 ASIO build path (cfg-gated to
         # x86_64-pc-windows-msvc) so it can't silently rot. ARM64 Windows has no
         # ASIO SDK and isn't a host runner, so it's left to the release build.
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # Windows is the slowest, so its lint and tests run as two jobs at the
+        # same time. `checks` picks the steps, and "all" runs every one.
+        include:
+          - { os: ubuntu-latest, checks: all }
+          - { os: macos-latest, checks: all }
+          - { os: windows-latest, checks: lint }
+          - { os: windows-latest, checks: test }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -131,6 +143,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
+          # Clippy and tests build different files, so each Windows job needs
+          # its own cache. The others keep the default key.
+          key: ${{ matrix.checks != 'all' && matrix.checks || '' }}
 
       # The x64 Windows build links ASIO (cfg-gated), which compiles the vendored
       # SDK's C++ via the `cc` crate (needs the MSVC toolchain on PATH) and runs
@@ -196,14 +211,17 @@ jobs:
           pnpm test:ui
 
       - name: Rustfmt
+        if: matrix.checks != 'test'
         run: cargo fmt --check
         working-directory: src-tauri
 
       - name: Clippy
+        if: matrix.checks != 'test'
         run: cargo clippy --all-targets --all-features -- -D warnings
         working-directory: src-tauri
 
       - name: Test
+        if: matrix.checks != 'lint'
         run: cargo test
         working-directory: src-tauri
 
