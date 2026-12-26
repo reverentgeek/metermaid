@@ -16,6 +16,13 @@
 
 # What's new
 
+## 0.10.0 2026-12-26
+
+- MeterMaid has a cleaner look, with shorter labels, clearer buttons, and larger small text.
+- Set the target and peak limit with bigger − and + buttons.
+- In the spectrum, **Set reference** keeps a sound's curve on screen so you can compare another sound with it. The curve is now a light dashed line.
+- **Auto-start** is now called **Start measuring on launch**. It works the same way.
+
 ## 0.9.0 2026-12-18
 
 - Click the new **Always on Top** pin to keep the meter visible while you adjust levels in another app.
