@@ -33,7 +33,7 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link
-		href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+		href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap"
 		rel="stylesheet">
 	<link rel="stylesheet" href="/css/styles.css">
 
@@ -64,13 +64,13 @@
 	</script>
 </head>
 
-<body class="bg-ink-950 text-ink-100 font-body antialiased">
-	<a href="#main-content" class="skip-link">Skip to main content</a>
+<body class="bg-bg text-text font-body antialiased">
+	<a href="#main-content" class="skip-link btn btn-primary">Skip to main content</a>
 
 	<header class="relative z-20">
-		<nav class="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+		<nav class="max-w-6xl mx-auto px-6 min-h-20 flex items-center justify-between">
 			<a href="/" class="group flex items-center gap-3 animate-fade-in" aria-label="MeterMaid home">
-				<svg width="30" height="30" viewBox="88 88 336 336" class="shrink-0" aria-hidden="true" focusable="false">
+				<svg width="32" height="32" viewBox="88 88 336 336" class="shrink-0" aria-hidden="true" focusable="false">
 					<defs>
 						<linearGradient id="nav-meter" gradientUnits="userSpaceOnUse" x1="0" y1="416" x2="0" y2="96">
 							<stop offset="0%" stop-color="#54e08a" />
@@ -88,15 +88,15 @@
 						<rect x="384" y="96" width="32" height="320" rx="12" />
 					</g>
 				</svg>
-				<span class="font-display text-lg font-semibold tracking-tight text-ink-100 group-hover:text-green-400 transition-colors">MeterMaid</span>
+				<span class="font-display text-large font-semibold tracking-tight text-text group-hover:text-green transition-colors">MeterMaid</span>
 			</a>
-			<div class="flex items-center gap-6 text-sm font-medium">
-				<a href="/#features" class="hidden sm:inline-block link-underline text-ink-200 hover:text-ink-100 transition-colors">Features</a>
-				<a href="/#download" class="inline-block link-underline text-ink-200 hover:text-ink-100 transition-colors">Download</a>
-				<a href="/#getting-started" class="hidden md:inline-block link-underline text-ink-200 hover:text-ink-100 transition-colors">Get started</a>
-				<a href="/updates/" class="hidden md:inline-block link-underline text-ink-200 hover:text-ink-100 transition-colors">Updates</a>
-				<a href="{{ site.repo }}" class="inline-flex items-center gap-2 text-ink-200 hover:text-green-400 transition-colors" rel="noopener">
-					<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+			<div class="flex items-center gap-6 text-caption">
+				<a href="/#features" class="nav-link hidden sm:inline-flex">Features</a>
+				<a href="/#download" class="nav-link">Download</a>
+				<a href="/#getting-started" class="nav-link hidden md:inline-flex">Get started</a>
+				<a href="/updates/" {{{ page.url === "/updates/" ? 'aria-current="page"' : "" }}} class="nav-link hidden md:inline-flex">Updates</a>
+				<a href="{{ site.repo }}" class="nav-link" rel="noopener">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
 						<path d="M12 .5C5.73.5.5 5.73.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.79 2.73 1.27 3.4.97.1-.76.41-1.27.74-1.56-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.25 5.69.42.36.79 1.08.79 2.18v3.23c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z" />
 					</svg>
 					<span class="hidden sm:inline">GitHub</span>
@@ -109,9 +109,9 @@
 		{{{ content }}}
 	</main>
 
-	<footer class="relative bg-ink-900">
-		<div class="relative z-10 max-w-6xl mx-auto px-6 py-12">
-			<div class="grid gap-8 sm:grid-cols-2 items-start">
+	<footer class="relative bg-plot">
+		<div class="relative z-10 max-w-6xl mx-auto px-6 py-10">
+			<div class="grid gap-10 sm:grid-cols-2 items-start">
 				<div>
 					<div class="flex items-center gap-3 mb-3">
 						<svg width="22" height="22" viewBox="88 88 336 336" aria-hidden="true" focusable="false">
@@ -125,22 +125,22 @@
 								<rect x="384" y="96" width="32" height="320" rx="12" />
 							</g>
 						</svg>
-						<span class="font-display text-base font-semibold text-ink-100">MeterMaid</span>
+						<span class="font-display text-body font-semibold text-text">MeterMaid</span>
 					</div>
-					<p class="text-ink-300 text-sm leading-relaxed max-w-md">
+					<p class="text-muted text-caption leading-relaxed max-w-md">
 						A free, open-source desktop loudness meter.
 					</p>
 				</div>
-				<nav class="flex flex-col sm:items-end gap-2 text-sm" aria-label="Footer">
-					<a href="{{ site.repo }}" class="link-underline text-ink-200 hover:text-green-400 transition-colors" rel="noopener">Source on GitHub</a>
-					<a href="{{ site.repo }}/releases" class="link-underline text-ink-200 hover:text-green-400 transition-colors" rel="noopener">All releases</a>
-					<a href="{{ site.repo }}/issues/new/choose" class="link-underline text-ink-200 hover:text-green-400 transition-colors" rel="noopener">Report an issue</a>
-					<a href="{{ site.blogPost }}" class="link-underline text-ink-200 hover:text-green-400 transition-colors" rel="noopener">How to level patches</a>
-					<a href="{{ site.koFi }}" class="link-underline text-ink-200 hover:text-green-400 transition-colors" rel="noopener">Buy me a coffee</a>
+				<nav class="flex flex-col sm:items-end" aria-label="Footer">
+					<a href="{{ site.repo }}" class="nav-link footer-link" rel="noopener">Source on GitHub</a>
+					<a href="{{ site.repo }}/releases" class="nav-link footer-link" rel="noopener">All releases</a>
+					<a href="{{ site.repo }}/issues/new/choose" class="nav-link footer-link" rel="noopener">Report an issue</a>
+					<a href="{{ site.blogPost }}" class="nav-link footer-link" rel="noopener">How to level patches</a>
+					<a href="{{ site.koFi }}" class="nav-link footer-link" rel="noopener">Buy me a coffee</a>
 				</nav>
 			</div>
-			<div class="mt-10 pt-6 border-t border-ink-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-				<p class="text-ink-300 text-sm">&copy; {{ new Date().getFullYear() }} {{ site.author }}. MIT licensed. Built with <a href="https://sitesquatch.dev/" class="link-underline text-ink-200 hover:text-green-400 transition-colors" rel="noopener">SiteSquatch {{ ssqch.version }}</a>.</p>
+			<div class="mt-10 pt-6 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-3">
+				<p class="text-muted text-caption">&copy; {{ new Date().getFullYear() }} {{ site.author }}. MIT licensed. Built with <a href="https://sitesquatch.dev/" class="link" rel="noopener">SiteSquatch {{ ssqch.version }}</a>.</p>
 			</div>
 		</div>
 	</footer>

@@ -1,14 +1,13 @@
+@import "../design/tokens.css";
+
+/* Layout that rendering.ts mirrors. The canvas gutters must match, so each
+   reading sits centered over its bar. */
 :root {
-  --bg: #0a0c10;
-  --panel: #141821;
-  --panel-2: #1b2030;
-  --line: #262c3a;
-  --text: #e8ecf4;
-  --muted: #8b93a7;
-  --accent: #54e08a;
-  --accent-amber: #f2c14e;
-  --accent-hot: #ff5d5d;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --plot-left: 28px; /* PLOT_PAD_LEFT */
+  --plot-right: 6px; /* METER_PAD_RIGHT */
+  --plot-right-lu: 26px; /* METER_PAD_RIGHT_LU */
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-numbers: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 * {
@@ -29,6 +28,9 @@ body {
 body {
   background: var(--bg);
   color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--size-ui);
+  line-height: 1.5;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -40,589 +42,188 @@ body > * {
   flex-shrink: 0;
 }
 
-/* ---- Toolbar ---- */
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  color: var(--accent);
-}
-
-.brand-logo {
-  height: 22px;
-  width: auto;
-  display: block;
-}
-
-/* Force custom styling on native selects. Without appearance:none, GTK/Linux
-   renders native chrome that ignores the dark background, leaving near-white
-   text on a light widget (unreadable). The custom caret replaces the native
-   one that appearance:none removes; option colors fix the dropdown popup. */
-.device-select,
-.cfg-select {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%238b93a7' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  padding-right: 28px;
-}
-
-.device-select option,
-.cfg-select option {
-  background: var(--panel-2);
-  color: var(--text);
-}
-
-.elapsed {
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-/* Dropped-audio warning: sits beside the elapsed timer because it qualifies
-   the same measurement period. Amber, not red: the reading is suspect, not
-   clipped. Compact view keeps only the glyph (label-full hides there). */
-.drop-flag {
-  padding: 1px 6px;
-  border: none;
-  border-radius: 4px;
-  background: var(--accent-amber);
-  color: #2a1e04;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.drop-flag:hover {
-  filter: brightness(1.1);
-}
-
-/* The dropped-audio details reuse the update banner's layout in amber. */
-.update-banner.drop-banner {
-  background: rgba(242, 193, 78, 0.1);
-  border-bottom-color: var(--accent-amber);
-}
-
-.drop-banner .update-icon {
-  color: var(--accent-amber);
-}
-
-.drop-flag[hidden] {
-  display: none;
-}
-
-#elapsedTime {
-  color: var(--text);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-.device-select {
-  flex: 1 1 0;
-  min-width: 0;
-  background-color: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 28px 7px 10px;
-  font-size: 13px;
-}
-
-.device-select:disabled {
-  opacity: 0.6;
-}
-
+/* ---- Buttons ---- */
+/* One height everywhere. Where space is short a button gets narrower
+   (.btn-narrow), never shorter. */
 .btn {
-  white-space: nowrap;
-  background: var(--panel-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: var(--control-app);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--control);
   color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 16px;
-  font-size: 13px;
+  font: inherit;
   font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.15s;
 }
 
 .btn:hover {
-  border-color: var(--muted);
+  background: var(--line);
 }
 
+.btn:active {
+  background: var(--bg);
+}
+
+/* The main thing to do next. One filled button at a time: Start before a take,
+   Reset during it. */
 .btn-primary {
-  background: var(--accent);
-  color: #06210f;
   border-color: transparent;
+  background: var(--green);
+  color: var(--bg);
 }
 
-/* In-session primary: Reset is the action users take between takes, so it
-   carries the amber emphasis while capturing. Distinct from green Start and
-   from red, which is reserved for clip/danger. */
+.btn-primary:hover {
+  background: var(--green-bright);
+}
+
+.btn-primary:active {
+  background: var(--green-low);
+}
+
+/* Reset is the action users take between takes, so it carries the amber
+   emphasis while capturing. Distinct from green Start and from red, which is
+   reserved for clip/danger. No other button is amber. */
 .btn-reset {
-  background: var(--accent-amber);
-  color: #2a1f06;
   border-color: transparent;
+  background: var(--amber);
+  color: var(--bg);
 }
 
 .btn-reset:hover {
-  background: #ffd24a;
+  background: var(--amber-bright);
+}
+
+.btn-reset:active {
+  background: var(--amber-low);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn-narrow {
+  padding: 0 var(--space-2);
+}
+
+.btn-icon {
+  width: var(--control-app);
+  padding: 0;
+}
+
+/* Close and dismiss. */
+.btn-bare {
   border-color: transparent;
-}
-
-.btn[hidden] {
-  display: none;
-}
-
-.status {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  background: transparent;
   color: var(--muted);
 }
 
-.status-err {
-  color: var(--accent-hot);
+.btn-bare:hover {
+  color: var(--text);
 }
 
-/* ---- Error banner ---- */
-/* A persistent, readable home for failures (e.g. capture won't start). Unlike
-   the toolbar status, the full message wraps and is selectable so the user can
-   read and copy it for a bug report. */
-.error-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 14px;
-  background: rgba(255, 93, 93, 0.1);
-  border-bottom: 1px solid var(--accent-hot);
-}
-.error-banner[hidden] {
-  display: none;
-}
-.error-icon {
-  color: var(--accent-hot);
-  font-size: 14px;
-  line-height: 1.45;
-}
-.error-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.error-message {
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text);
-  word-break: break-word;
-  /* Override the global `user-select: none` so the message can be copied. */
-  user-select: text;
-  -webkit-user-select: text;
-}
-.error-report {
-  align-self: flex-start;
-  font-size: 12px;
-}
-.btn-small {
-  padding: 4px 10px;
-  font-size: 12px;
-}
-#pinToggle {
-  flex: none;
-  display: grid;
-  place-items: center;
-  padding: 4px 6px;
-}
 #pinToggle[aria-pressed="true"] {
-  background: var(--accent);
+  border-color: transparent;
+  background: var(--text);
   color: var(--bg);
 }
+
 #pinToggle[aria-pressed="true"] svg {
   fill: currentColor;
 }
+
 #pinToggle[aria-busy="true"] {
   cursor: progress;
   opacity: 0.65;
 }
-#pinNotice {
-  padding: 4px 12px;
-  font-size: 12px;
-  color: var(--accent-amber);
-}
-body.compact #pinToggle {
-  order: 12;
-}
-.error-dismiss {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  font-size: 18px;
-  line-height: 1;
-  padding: 0 4px;
+
+.link {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
   cursor: pointer;
 }
-.error-dismiss:hover {
-  color: var(--text);
+
+.link:hover {
+  text-decoration-thickness: 2px;
 }
 
-/* ---- Update banner ---- */
-/* Appears when a newer release is available (checked on launch and via the
-   "Check for updates" button). Accent-tinted to read as good news rather than a
-   fault, and distinct from the red error banner. */
-.update-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 14px;
-  background: rgba(84, 224, 138, 0.1);
-  border-bottom: 1px solid var(--accent);
-}
-.update-banner[hidden] {
-  display: none;
-}
-.update-icon {
-  color: var(--accent);
-  font-size: 14px;
-  line-height: 1.45;
-}
-.update-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+/* ---- Fields ---- */
+/* Force custom styling on native selects. Without appearance:none, GTK/Linux
+   renders native chrome that ignores the dark background, leaving near-white
+   text on a light widget (unreadable). The custom caret replaces the native
+   one that appearance:none removes; option colors fix the dropdown popup. */
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  height: var(--control-app);
   min-width: 0;
-}
-.update-message {
-  font-size: 13px;
-  line-height: 1.45;
+  padding: 0 var(--space-6) 0 var(--space-2);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background-color: var(--control);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238b93a7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
   color: var(--text);
-}
-.update-notes {
-  font-size: 11px;
-  color: var(--muted);
-  white-space: pre-line;
-  max-height: 4.5em;
-  overflow-y: auto;
-  user-select: text;
-  -webkit-user-select: text;
-}
-.update-dismiss {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  font-size: 18px;
-  line-height: 1;
-  padding: 0 4px;
-  cursor: pointer;
-}
-.update-dismiss:hover {
-  color: var(--text);
+  font: inherit;
+  text-overflow: ellipsis;
 }
 
-/* ---- Config row ---- */
-.config-row {
-  display: grid;
-  grid-template-columns: max-content 1fr max-content;
-  gap: 16px 40px;
-  padding: 14px 16px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
+.select:hover:not(:disabled) {
+  background-color: var(--line);
 }
 
-.cfg-heading {
-  display: none;
-}
-
-.cfg-group {
-  align-content: start;
-  max-width: 100%;
-}
-
-.cfg-group > strong {
-  width: 100%;
-  font-size: 12px;
-}
-
-.cfg-group .cfg-field {
-  width: 100%;
-}
-
-.cfg-heading + .cfg-group,
-.cfg-group:last-child {
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: flex-start;
-}
-
-.config-row[aria-modal] {
-  position: fixed;
-  z-index: 90;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(400px, calc(100% - 24px));
-  max-height: calc(100vh - 24px);
-  overflow-y: auto;
-  grid-template-columns: minmax(0, 1fr);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 0 0 100vmax rgba(5, 7, 11, 0.72);
-}
-
-.config-row[aria-modal] .cfg-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-body.settings-modal {
-  overflow: hidden;
-}
-
-body.settings-modal > :not(#settingsPanel):not(#aboutModal) {
-  pointer-events: none;
-}
-
-.config-row label {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.cfg-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.cfg-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-
-.cfg-select {
-  background-color: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 6px 28px 6px 10px;
-  font-size: 13px;
-}
-
-.cfg-select:disabled {
+.select:disabled {
   opacity: 0.6;
 }
 
-.check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.check input {
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-/* ---- Meter heads ---- */
-/* The numeric readouts, one per bar and in the same order, sitting directly
-   above the bar they belong to. The side padding matches the meter canvas's
-   scale gutter (PLOT_PAD_LEFT / METER_PAD_RIGHT in rendering.ts) so each head is
-   centered over its bar. main.ts sets .wide / .tight from the column width,
-   the column count (one per bar; the True Peak head spans its per-channel
-   bars), and .lu-axis when the canvas reserves a right gutter for the LU
-   scale (METER_PAD_RIGHT_LU). */
-.meter-heads {
-  display: grid;
-  grid-template-columns: repeat(var(--meter-cols, 4), minmax(0, 1fr));
-  padding: 0 6px 6px 28px;
-}
-
-.meters-panel.lu-axis .meter-heads {
-  padding-right: 26px;
-}
-
-#tpCard {
-  grid-column: span var(--tp-span, 1);
-}
-
-.plots.no-bars .meter-heads {
-  padding: 0 0 6px;
-}
-
-.meter-head {
-  min-width: 0;
-  padding: 4px 2px;
-  border-radius: 6px;
-  text-align: center;
-}
-
-.meter-head .label {
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.meter-head .value {
-  font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 22px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-}
-
-.meter-head .unit {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.meter-head .subvalue {
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.meters-panel.wide .meter-head .value {
-  font-size: 34px;
-}
-
-/* Too narrow for full names: abbreviate (the tooltips still explain each). */
-.meters-panel.tight .meter-head .label {
-  font-size: 10px;
-}
-
-.meters-panel.tight .meter-head .value {
-  font-size: 15px;
-}
-
-.meters-panel.tight .meter-head .unit,
-.meters-panel.tight .label-full {
-  display: none;
-}
-
-.meters-panel.tight .label-short {
-  display: inline;
-}
-
-.meters-panel.tight .meter-head .subvalue {
-  font-size: 9px;
-}
-
-/* Readouts off (Settings): a head keeps its label so the
-   bar stays identified, but drops its numbers. True Peak and Momentary /
-   Short-term are switched separately; Integrated + LRA always show. */
-.meters-panel.no-tp-readout #tpCard .value,
-.meters-panel.no-tp-readout #tpCard .unit,
-.meters-panel.no-tp-readout #tpCard .subvalue,
-.meters-panel.no-ms-readouts .meter-head.ms .value,
-.meters-panel.no-ms-readouts .meter-head.ms .unit {
-  display: none;
-}
-
-/* A peak at or over the limit; #peakNotice says by how much. */
-#tpCard.clipping {
-  background: rgba(255, 93, 93, 0.14);
-  box-shadow: inset 0 0 0 1px var(--accent-hot);
-}
-
-#tpCard.clipping .value {
-  color: var(--accent-hot);
-}
-
-/* Reaching the limit or recalling an earlier warning is not an overage. */
-.meters-panel:not(.over-limit) #tpCard.clipping {
-  background: rgba(242, 193, 78, 0.08);
-  box-shadow: inset 0 0 0 1px var(--accent-amber);
-}
-
-.meters-panel:not(.over-limit) #tpCard.clipping .value,
-.meters-panel:not(.over-limit) #peakNotice {
-  color: var(--accent-amber);
-}
-
-/* ---- Target row ---- */
-.target-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-  /* Whole controls drop to a second line when the row runs out (the EBU tag
-     adds width at any window size) rather than squeezing their labels. */
-  flex-wrap: wrap;
-  row-gap: 6px;
-}
-
-.target-row label,
-.target-row .delta {
-  white-space: nowrap;
-}
-
-/* A label, its field, and its unit wrap as one piece. */
-.target-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.target-row label {
-  color: var(--muted);
-  font-size: 12px;
+.select option {
+  background: var(--control);
+  color: var(--text);
 }
 
 /* Number field: a themed box holding the input plus custom steppers. The native
    spin buttons are hidden (unreadable on the dark theme and inconsistent across
-   platforms); the steppers below are drawn with CSS so they match everywhere. */
+   platforms). */
 .num-field {
   display: inline-flex;
-  align-items: stretch;
-  width: 92px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  flex-shrink: 0;
+  height: var(--control-app);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--control);
   overflow: hidden;
 }
 
 .num-field:focus-within {
-  border-color: var(--muted);
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }
 
 .num-input {
-  flex: 1;
+  width: 56px;
   min-width: 0;
+  padding: 0 0 0 var(--space-2);
+  border: none;
   background: transparent;
   color: var(--text);
-  border: none;
-  padding: 6px 4px 6px 8px;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 14px;
+  font-family: var(--font-numbers);
+  font-size: var(--size-caption);
   /* Hide the native spinner (Firefox/standards). */
   appearance: textfield;
   -moz-appearance: textfield;
@@ -639,56 +240,26 @@ body.settings-modal > :not(#settingsPanel):not(#aboutModal) {
   margin: 0;
 }
 
-.num-steppers {
-  display: flex;
-  flex-direction: column;
-  border-left: 1px solid var(--line);
-}
-
 .num-step {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 1;
-  width: 18px;
+  width: var(--target-least);
   padding: 0;
   border: none;
-  background: var(--panel);
+  border-left: 1px solid var(--line);
+  background: transparent;
   color: var(--muted);
   cursor: pointer;
 }
 
-.num-step + .num-step {
-  border-top: 1px solid var(--line);
-}
-
-.num-step:hover {
+.num-step:hover:not(:disabled) {
   background: var(--line);
   color: var(--text);
 }
 
-.num-step:active {
-  color: var(--accent);
-}
-
-/* Crisp up/down triangles drawn with borders — no font glyph dependency. */
-.num-step::before {
-  content: "";
-  border-left: 3px solid transparent;
-  border-right: 3px solid transparent;
-}
-
-.num-step[data-dir="up"]::before {
-  border-bottom: 4px solid currentColor;
-}
-
-.num-step[data-dir="down"]::before {
-  border-top: 4px solid currentColor;
-}
-
-.unit-inline {
-  color: var(--muted);
-  font-size: 11px;
+.num-step:active:not(:disabled) {
+  background: var(--bg);
 }
 
 /* The target is pinned (and its control locked) on an EBU loudness scale. */
@@ -696,16 +267,290 @@ body.settings-modal > :not(#settingsPanel):not(#aboutModal) {
   opacity: 0.6;
 }
 
-.ebu-tag:not([hidden]) {
-  display: inline-block;
-  padding: 2px 7px;
-  border-radius: 4px;
-  border: 1px solid rgba(110, 168, 254, 0.5);
-  color: rgb(110, 168, 254);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-least);
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.check input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--control);
+  cursor: pointer;
+}
+
+.check:hover input {
+  border-color: var(--text);
+}
+
+.check input:checked {
+  border-color: transparent;
+  background: var(--green)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230a0c10' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+}
+
+.unit-inline,
+.delta-label,
+.cfg-field label,
+.guide-pick,
+.target-row label {
+  color: var(--muted);
+  font-size: var(--size-label);
+}
+
+/* ---- Toolbar ---- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--green);
+  font-size: var(--size-body);
+  font-weight: 700;
+}
+
+.brand-logo {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.device-select {
+  flex: 1 1 0;
+}
+
+.elapsed {
+  white-space: nowrap;
+}
+
+#elapsedTime {
+  font-family: var(--font-numbers);
+}
+
+.status {
+  color: var(--muted);
+  font-size: var(--size-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.status-err {
+  color: var(--red);
+}
+
+/* A condition that changes how to read the numbers. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  height: var(--target-least);
+  padding: 0 var(--space-2);
+  border: 1px solid;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: var(--size-label);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Dropped-audio warning: sits beside the elapsed timer because it qualifies
+   the same measurement period. Amber, not red: the reading is suspect, not
+   clipped. Outlined, so Reset stays the only filled amber. Compact view keeps
+   only the icon (label-full hides there). */
+.tag-warning {
+  background: var(--amber-tint);
+  color: var(--amber);
+  cursor: pointer;
+}
+
+.tag-scale {
+  color: var(--blue);
+}
+
+#pinNotice {
+  padding: var(--space-1) var(--space-4);
+  color: var(--amber);
+  font-size: var(--size-label);
+}
+
+/* ---- Banners ---- */
+/* A persistent, readable home for failures, dropped audio, and updates. The
+   full message wraps and is selectable, so the user can copy it for a bug
+   report. */
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid;
+}
+
+.banner-icon {
+  flex: none;
+  margin-top: var(--space-2);
+}
+
+.banner-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: var(--space-1) 0;
+  color: var(--text);
+  word-break: break-word;
+  /* Override the global `user-select: none` so the message can be copied. */
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.banner-notes {
+  max-height: 4.5em;
+  overflow-y: auto;
+  color: var(--soft);
+  font-size: var(--size-label);
+  white-space: pre-line;
+}
+
+.banner-error {
+  border-color: var(--red);
+  background: var(--red-tint);
+  color: var(--red);
+}
+
+.banner-warning {
+  border-color: var(--amber);
+  background: var(--amber-tint);
+  color: var(--amber);
+}
+
+.banner-good {
+  border-color: var(--green);
+  background: var(--green-tint);
+  color: var(--green);
+}
+
+/* ---- Settings ---- */
+.config-row {
+  display: grid;
+  grid-template-columns: max-content 1fr max-content;
+  gap: var(--space-4) var(--space-10);
+  padding: var(--space-4);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.cfg-heading {
+  display: none;
+}
+
+.cfg-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: start;
+  gap: var(--space-1) var(--space-4);
+  max-width: 100%;
+}
+
+.cfg-group > strong {
+  width: 100%;
+  font-weight: 600;
+}
+
+.cfg-group .cfg-field {
+  width: 100%;
+}
+
+.cfg-heading + .cfg-group,
+.cfg-group:last-child {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.cfg-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.config-row[aria-modal] {
+  position: fixed;
+  z-index: 90;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(400px, calc(100% - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 100vmax var(--scrim);
+}
+
+.config-row[aria-modal] .cfg-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--size-body);
+  font-weight: 700;
+}
+
+body.settings-modal {
+  overflow: hidden;
+}
+
+body.settings-modal > :not(#settingsPanel):not(#aboutModal) {
+  pointer-events: none;
+}
+
+/* ---- Target row ---- */
+/* Whole controls drop to a second line when the row runs out (the EBU tag adds
+   width at any window size) rather than squeezing their labels. */
+.target-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.target-row label,
+.target-row .delta {
+  white-space: nowrap;
+}
+
+/* A label, its field, and its unit wrap as one piece. */
+.target-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .spacer {
@@ -715,110 +560,62 @@ body.settings-modal > :not(#settingsPanel):not(#aboutModal) {
 .delta {
   display: flex;
   align-items: center;
+  align-content: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0 8px;
-  font-size: 14px;
-  color: var(--muted);
+  gap: 0 var(--space-2);
 }
 
-.delta-label {
-  color: var(--muted);
-  font-size: 12px;
+.gain-heading {
+  display: inline-flex;
+  align-items: center;
 }
 
 .gain-value {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
+  min-height: 24px;
 }
 
-.gain-warning {
+.gain-icon {
   display: none;
   flex: none;
-  color: var(--accent-hot);
 }
 
+.delta strong {
+  font-family: var(--font-numbers);
+  font-size: var(--size-large);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.delta[data-state="target"] .gain-check,
 .delta[data-state="risk"] .gain-warning {
   display: block;
 }
 
-.delta strong {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  color: var(--text);
-  font-size: 20px;
+.delta[data-state="target"] .gain-value {
+  color: var(--green);
 }
 
-.delta[data-state="target"] strong {
-  color: var(--accent);
-}
-
-.delta[data-state="adjust"] strong {
-  color: var(--accent-amber);
-}
-
-#peakNotice {
-  color: var(--accent-hot);
+.delta[data-state="adjust"] .gain-value,
+.delta[data-state="risk"] .gain-value {
+  color: var(--amber);
 }
 
 #gainDetail {
-  text-wrap: balance;
-}
-
-#gainDetail:not(:empty),
-#peakNotice {
   flex-basis: 100%;
-  white-space: normal;
-  text-align: center;
-  font-size: 12px;
+  color: var(--soft);
+  font-size: var(--size-label);
   font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
 }
 
 #gainDetail:empty {
   display: none;
-}
-
-#peakNotice {
-  flex: none;
-  padding: 2px 4px 6px;
-}
-
-:focus-visible {
-  outline: 2px solid #8cbaff;
-  outline-offset: 2px;
-}
-
-/* ---- Spectrum controls ---- */
-/* Live inside the spectrum panel, so they appear and disappear with it. */
-.spectrum-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  padding-bottom: 8px;
-  font-size: 12px;
-}
-
-.spectrum-controls .guide-pick {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-/* Slimmer than the settings selects so it fits the 12px controls strip;
-   keeps .cfg-select's appearance:none + custom caret (needed on Linux/GTK). */
-.spectrum-controls .cfg-select {
-  padding: 3px 24px 3px 8px;
-  font-size: 12px;
-  background-position: right 8px center;
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-  border-color: var(--line);
 }
 
 /* ---- Plots (bar meters + spectrum) ---- */
@@ -830,8 +627,8 @@ body.settings-modal > :not(#settingsPanel):not(#aboutModal) {
 .plots {
   flex: 1 0 auto;
   display: flex;
-  gap: 12px;
-  padding: 12px 16px 16px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
 .plots.no-bars {
@@ -883,8 +680,143 @@ body.settings-modal > :not(#settingsPanel):not(#aboutModal) {
   cursor: crosshair;
 }
 
+/* ---- Meter heads ---- */
+/* The numeric readouts, one per bar and in the same order, sitting directly
+   above the bar they belong to. The side padding matches the meter canvas's
+   scale gutter so each head is centered over its bar. main.ts sets .wide /
+   .tight from the column width, the column count (one per bar; the True Peak
+   head spans its per-channel bars), and .lu-axis when the canvas reserves a
+   right gutter for the LU scale. */
+.meter-heads {
+  display: grid;
+  grid-template-columns: repeat(var(--meter-cols, 4), minmax(0, 1fr));
+  padding: 0 var(--plot-right) var(--space-2) var(--plot-left);
+}
+
+.meters-panel.lu-axis .meter-heads {
+  padding-right: var(--plot-right-lu);
+}
+
+#tpCard {
+  grid-column: span var(--tp-span, 1);
+}
+
+.plots.no-bars .meter-heads {
+  padding: 0 0 var(--space-2);
+}
+
+.meter-head {
+  min-width: 0;
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font-size: var(--size-label);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.meter-head .value {
+  color: var(--text);
+  font-family: var(--font-numbers);
+  font-size: var(--size-large);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.meter-head .subvalue {
+  font-variant-numeric: tabular-nums;
+}
+
+.meters-panel.wide .meter-head .value {
+  font-size: var(--size-title);
+}
+
 .label-short {
   display: none;
+}
+
+/* Too narrow for full names: abbreviate (the tooltips still explain each). */
+.meters-panel.tight .meter-head {
+  font-size: var(--size-tick);
+}
+
+.meters-panel.tight .meter-head .value {
+  font-size: var(--size-body);
+}
+
+.meters-panel.tight .meter-head .unit,
+.meters-panel.tight .label-full {
+  display: none;
+}
+
+.meters-panel.tight .label-short {
+  display: inline;
+}
+
+/* Readouts off (Settings): a head keeps its label so the
+   bar stays identified, but drops its numbers. True Peak and Momentary /
+   Short-term are switched separately; Integrated + LRA always show. */
+.meters-panel.no-tp-readout #tpCard .value,
+.meters-panel.no-tp-readout #tpCard .unit,
+.meters-panel.no-tp-readout #tpCard .subvalue,
+.meters-panel.no-ms-readouts .meter-head.ms .value,
+.meters-panel.no-ms-readouts .meter-head.ms .unit {
+  display: none;
+}
+
+/* Reaching the limit, or recalling an earlier warning, is amber. A peak over
+   the limit is red; #peakNotice says by how much. */
+#tpCard.clipping {
+  background: var(--amber-tint);
+  box-shadow: inset 0 0 0 1px var(--amber);
+}
+
+#tpCard.clipping .value,
+#peakNotice {
+  color: var(--amber);
+}
+
+.over-limit #tpCard.clipping {
+  background: var(--red-tint);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+.over-limit #tpCard.clipping .value,
+.over-limit #peakNotice {
+  color: var(--red);
+}
+
+#peakNotice {
+  padding: 0 var(--space-1) var(--space-2);
+  font-size: var(--size-label);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---- Spectrum controls ---- */
+/* Live inside the spectrum panel, so they appear and disappear with it. */
+.spectrum-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.guide-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.guide-pick .select {
+  font-size: var(--size-ui);
+}
+
+.spectrum-help {
+  font-weight: 600;
 }
 
 /* ---- Shortcut hints ---- */
@@ -894,36 +826,172 @@ body.settings-modal > :not(#settingsPanel):not(#aboutModal) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
-  padding: 6px 16px;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   background: var(--panel);
   border-top: 1px solid var(--line);
-  font-size: 11px;
   color: var(--muted);
+  font-size: var(--size-label);
 }
 
 .shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   white-space: nowrap;
 }
 
 .shortcut kbd {
-  display: inline-block;
-  min-width: 18px;
-  margin-right: 4px;
-  padding: 1px 5px;
+  min-width: 20px;
+  padding: 0 var(--space-1);
   border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--panel-2);
+  border-radius: var(--radius-sm);
+  background: var(--control);
   color: var(--text);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 10px;
+  font-family: var(--font-numbers);
+  font-size: var(--size-tick);
   text-align: center;
+}
+
+/* ---- Help ---- */
+/* Measurement help stays outside the plot layout, including in Compact. */
+.help-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+  width: 16px;
+  height: 16px;
+  margin-left: var(--space-1);
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--soft);
+  font: 600 var(--size-tick) / 1 var(--font-ui);
+  cursor: help;
+}
+
+/* Reacts a little beyond the circle, for a 24px target. */
+.help-button::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  bottom: -5px;
+  left: -5px;
+}
+
+.help-button:hover,
+.help-button:focus-visible {
+  background: var(--line);
+  color: var(--text);
+}
+
+.target-group .help-button {
+  margin-left: 0;
+}
+
+.measurement-tip {
+  position: fixed;
+  z-index: 80;
+  width: min(304px, calc(100vw - 16px));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--control);
+  color: var(--soft);
+  box-shadow: var(--shadow-float);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.measurement-tip > strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.measurement-tip p {
+  margin: var(--space-2) 0 0;
+}
+
+.measurement-tip p:last-child {
+  color: var(--text);
+}
+
+/* ---- About dialog ---- */
+/* A custom, centered About dialog (opened from the macOS "About MeterMaid"
+   menu). Replaces the native panel so the text can be centered and the links
+   are real, clickable links (opened in the browser via the opener plugin). */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--scrim);
+}
+
+.about-dialog {
+  position: relative;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-float);
+  text-align: center;
+}
+
+.modal-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.about-logo {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto var(--space-3);
+}
+
+.about-name {
+  margin: 0;
+  font-size: var(--size-body);
+  font-weight: 700;
+}
+
+.about-dialog p {
+  margin: var(--space-4) 0 0;
+}
+
+.about-dialog .about-version {
+  margin: 0;
+}
+
+.about-version,
+.about-copyright,
+.about-asio {
+  color: var(--muted);
+  font-size: var(--size-label);
+}
+
+.about-links {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: center;
+  gap: var(--space-2) var(--space-6);
 }
 
 /* ---- Compact view ---- */
 /* Strips the window down to the transport, the input picker, and the plots, so
-   several meter windows can be tiled side by side on one display. Error and
-   update banners stay visible. */
+   several meter windows can be tiled side by side on one display. Banners stay
+   visible. */
 body.compact .brand span,
 body.compact #settingsToggle,
 body.compact .config-row,
@@ -934,15 +1002,15 @@ body.compact .toolbar .label-full {
   display: none;
 }
 
+/* Two rows that both fit the minimum window width: the transport on top (the
+   logo pushes it to the right), then the input picker, status, and pin. The
+   zero-height ::after is the forced line break between them. */
 body.compact .toolbar {
-  padding: 8px 10px 6px;
-  gap: 4px 8px;
   flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  padding: var(--space-2);
 }
 
-/* Two rows that both fit the minimum window width: the transport on top (the
-   logo pushes it to the right), then the input picker and status underneath.
-   The zero-height ::after is the forced line break between them. */
 body.compact .brand {
   margin-right: auto;
 }
@@ -951,34 +1019,27 @@ body.compact .toolbar::after {
   content: "";
   order: 9;
   flex-basis: 100%;
-  height: 0;
+  height: var(--space-2);
 }
 
 body.compact .device-select {
   order: 10;
-  flex: 1 1 0;
-  padding: 3px 24px 3px 8px;
-  font-size: 11px;
-  background-position: right 8px center;
 }
 
 body.compact .status {
   order: 11;
-  flex: 0 0 auto;
-  min-width: 0;
-  font-size: 11px;
-  white-space: nowrap;
 }
 
-body.compact .toolbar .btn {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  font-size: 12px;
-  white-space: nowrap;
+body.compact #pinToggle {
+  order: 12;
+}
+
+body.compact .toolbar .btn:not(.btn-icon) {
+  padding: 0 var(--space-2);
 }
 
 body.compact .plots {
-  padding: 8px 10px 10px;
+  padding: var(--space-2);
 }
 
 /* Keep the input identifiable when the dropped-audio flag appears. */
@@ -986,13 +1047,12 @@ body.compact .plots {
   .toolbar .label-full {
     display: none;
   }
-
 }
 
 @media (min-width: 800px) {
   .target-row {
     display: grid;
-    grid-template-columns: 1fr minmax(220px, 1.2fr) 1fr;
+    grid-template-columns: 1fr minmax(250px, 1.5fr) 1fr;
   }
 
   .target-row .spacer {
@@ -1006,7 +1066,18 @@ body.compact .plots {
 
   .target-group.ebu {
     flex-wrap: wrap;
-    row-gap: 3px;
+  }
+
+  /* Label, amount, advice: one line each, and room for all three, so the
+     meters don't move when the advice changes. */
+  .delta {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    min-height: 64px;
+  }
+
+  #gainDetail {
+    flex-basis: auto;
   }
 }
 
@@ -1016,19 +1087,19 @@ body.compact .plots {
    status on top, then the input picker with Settings and Compact beside it.
    The zero-height ::after is the forced line break between them. */
 @media (max-width: 899px) {
-  .toolbar {
+  body:not(.compact) .toolbar {
     flex-wrap: wrap;
-    row-gap: 6px;
+    row-gap: 0;
   }
 
-  .toolbar::after {
+  body:not(.compact) .toolbar::after {
     content: "";
     order: 9;
     flex-basis: 100%;
-    height: 0;
+    height: var(--space-2);
   }
 
-  .device-select {
+  body:not(.compact) .device-select {
     order: 10;
   }
 
@@ -1036,48 +1107,25 @@ body.compact .plots {
     order: 11;
   }
 
-  body:not(.compact) #pinToggle {
-    order: 13;
-  }
-
   body:not(.compact) #compactToggle {
     order: 12;
   }
 
-  .status {
+  body:not(.compact) #pinToggle {
+    order: 13;
+  }
+
+  body:not(.compact) .status {
     min-width: 0;
     margin-left: auto;
   }
 }
 
-/* Below the old 720px minimum the target row wraps too and the plots stack. */
-@media (max-width: 719px) {
-  .brand span,
-  .toolbar .label-full {
-    display: none;
-  }
-
-  .plots {
-    flex-direction: column;
-    padding: 8px 10px 10px;
-    gap: 8px;
-  }
-}
-
-@media (max-height: 639px), (max-width: 480px) {
-  .shortcut-bar {
-    display: none;
-  }
-}
-
+/* Below ~800px the advice drops under the two fields. */
 @media (max-width: 799px) {
   .target-row {
-    padding: 6px 10px;
     justify-content: center;
-  }
-
-  .target-group {
-    gap: 6px;
+    padding: var(--space-2);
   }
 
   .target-row .spacer {
@@ -1089,31 +1137,43 @@ body.compact .plots {
     order: 1;
   }
 
-  .delta strong {
-    font-size: 17px;
-  }
-
   .target-group.ebu .unit-inline {
     display: none;
   }
 }
 
+/* Below the old 720px minimum the plots stack. */
+@media (max-width: 719px) {
+  .brand span,
+  .toolbar .label-full {
+    display: none;
+  }
+
+  .plots {
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+}
+
+@media (max-height: 639px), (max-width: 480px) {
+  .shortcut-bar {
+    display: none;
+  }
+}
+
 @media (max-width: 480px) {
-  body.compact .toolbar {
-    column-gap: 5px;
-  }
-
-  body.compact .toolbar .btn {
-    padding-inline: 7px;
-  }
-
   body:not(.compact) .toolbar {
-    padding: 8px 10px;
-    gap: 4px 6px;
+    column-gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  body:not(.compact) .toolbar .btn:not(.btn-icon) {
+    padding: 0 var(--space-2);
   }
 
   .target-row {
-    row-gap: 3px;
+    row-gap: var(--space-1);
   }
 
   .target-group.ebu {
@@ -1122,198 +1182,8 @@ body.compact .plots {
   }
 }
 
-/* ---- About modal ---- */
-/* A custom, centered About dialog (opened from the macOS "About MeterMaid"
-   menu). Replaces the native panel so the text can be centered and the links
-   are real, clickable links (opened in the browser via the opener plugin). */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(5, 7, 11, 0.6);
-}
-.modal-overlay[hidden] {
-  display: none;
-}
-.about-dialog {
-  position: relative;
-  width: min(360px, calc(100vw - 48px));
-  padding: 28px 32px 24px;
-  text-align: center;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
-}
-.about-logo {
-  display: block;
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 10px;
-}
-.about-name {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-}
-.about-version {
-  margin: 2px 0 16px;
-  font-size: 12px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.about-desc {
-  margin: 0 0 14px;
-  font-size: 13px;
-  line-height: 1.5;
-}
-.about-links {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
-  justify-content: center;
-  gap: 6px 24px;
-  margin: 0 0 16px;
-  font-size: 13px;
-}
-.about-link {
-  color: var(--accent);
-  text-decoration: none;
-  cursor: pointer;
-}
-.about-link:hover {
-  text-decoration: underline;
-}
-.about-copyright {
-  margin: 0;
-  font-size: 11px;
-  color: var(--muted);
-}
-.about-asio {
-  margin: 10px 0 0;
-  max-width: 300px;
-  font-size: 10px;
-  line-height: 1.45;
-  color: var(--muted);
-}
-.modal-close {
-  position: absolute;
-  top: 8px;
-  right: 12px;
-  padding: 2px 6px;
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-}
-.modal-close:hover {
-  color: var(--text);
-}
-
-/* Measurement help stays outside the plot layout, including in Compact. */
-.help-button {
-  display: inline-grid;
-  place-items: center;
-  vertical-align: middle;
-  width: 17px;
-  height: 17px;
-  margin: 0 0 1px 5px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid #647089;
-  background: transparent;
-  color: #b2bed4;
-  font: 600 11px/1 Inter, sans-serif;
-  cursor: help;
-}
-
-.target-group .help-button {
-  margin-left: -4px;
-  flex-shrink: 0;
-}
-
-.help-button:hover,
-.help-button:focus-visible {
-  color: var(--text);
-  background: #293a53;
-  border-color: #8cbaff;
-}
-
-.measurement-tip {
-  position: fixed;
-  z-index: 80;
-  width: min(304px, calc(100vw - 16px));
-  padding: 14px 16px;
-  border-radius: 10px;
-  border: 1px solid #43516a;
-  background: #1b2332;
-  color: #dce4f2;
-  box-shadow: 0 8px 22px rgba(0,0,0,0.42);
-  font-size: 13px;
-  line-height: 1.45;
-  user-select: text;
-}
-
-.measurement-tip > strong {
-  color: white;
-  font-size: 14px;
-}
-
-.measurement-tip p {
-  margin: 6px 0 0;
-}
-
-.measurement-tip p:last-child {
-  color: #aecfff;
-}
-
-.spectrum-help {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.meters-panel.tight .help-button {
-  width: 14px;
-  height: 14px;
-  margin-left: 2px;
-  font-size: 10px;
-}
-
-.meters-panel:not(.wide) .meter-head .unit {
-  font-size: 10px;
-}
-
-.delta[data-state="risk"] strong,
-.delta[data-state="risk"] .gain-warning {
-  color: var(--accent-amber);
-}
-
-#gainDetail {
-  margin-top: 3px;
-  color: #c8d2e4;
-  line-height: 1.4;
-  font-weight: 400;
-}
-
-@media (min-width: 800px) {
-  .target-row {
-    grid-template-columns: 1fr minmax(250px, 1.5fr) 1fr;
-  }
-  .delta {
-    min-height: 64px;
-    align-content: center;
-  }
-}
-
-@media (min-width: 800px) and (max-width: 899px) {
-  .target-group {
-    gap: 6px;
-  }
-  .target-row {
-    padding-inline: 10px;
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
   }
 }

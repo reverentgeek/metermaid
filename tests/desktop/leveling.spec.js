@@ -49,7 +49,8 @@ test("missing levels do not generate false warnings or negative zero", async ({
 		"Measure a few seconds",
 	);
 	await page.evaluate(() => window.desktop.meter({ integrated: -22.99 }));
-	await expect(page.locator("#delta strong")).toHaveText("✓");
+	await expect(page.locator(".delta-label")).toHaveText("On target");
+	await expect(page.locator(".gain-check")).toBeVisible();
 });
 
 test("Settings adapts when resizing and plots retain usable heights", async ({

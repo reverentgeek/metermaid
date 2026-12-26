@@ -9,37 +9,37 @@ description: >-
 
 {{-- ═══ HERO ═══ --}}
 <section aria-label="Hero" class="relative">
-	<div class="max-w-6xl mx-auto px-6 pt-12 pb-12 sm:pt-16 text-center">
+	<div class="max-w-6xl mx-auto px-6 pt-6 pb-10 sm:pt-10 text-center">
 		<h1
-			class="font-display text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.05] text-balance mb-6 animate-fade-up">
+			class="font-display text-title md:text-page font-bold tracking-tight text-balance mb-6 animate-fade-up">
 			Match the loudness of your guitar patches</h1>
 
-		<p class="max-w-2xl mx-auto text-ink-200 text-lg sm:text-xl leading-relaxed mb-8 animate-fade-up delay-200">
+		<p class="max-w-2xl mx-auto text-soft text-body sm:text-large leading-normal mb-6 animate-fade-up delay-200">
 			MeterMaid is a desktop LUFS loudness meter. Play each patch, and it tells you how far to raise or lower the
 			level to hit your target.
 		</p>
 
 		<div class="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-up delay-300">
 			<a href="#download"
-				class="inline-flex items-center gap-2 bg-green-400 hover:bg-green-500 text-ink-950 font-display font-semibold text-lg px-8 py-4 rounded-lg transition-colors duration-200">
+				class="btn btn-primary w-full sm:w-auto">
 				Download MeterMaid
 			</a>
 			<a href="#features"
-				class="inline-flex items-center gap-2 border border-ink-600 text-ink-100 font-display font-medium text-lg px-8 py-4 rounded-lg hover:border-green-400 hover:text-green-400 transition-colors duration-200">
+				class="btn w-full sm:w-auto">
 				See features
 			</a>
 		</div>
-		<p class="mt-5 text-ink-300 text-sm animate-fade-up delay-500">Free and open source for macOS, Windows, and
+		<p class="mt-4 text-muted text-caption animate-fade-up delay-500">Free and open source for macOS, Windows, and
 			Linux</p>
 	</div>
 </section>
 
 
 {{-- ═══ SCREENSHOT ═══ --}}
-<section aria-label="Screenshot" class="relative pb-8">
+<section aria-label="Screenshot" class="relative pb-6">
 	<div class="relative z-10 max-w-5xl mx-auto px-6">
 		<figure
-			class="rounded-xl border border-ink-700 bg-ink-900 shadow-2xl shadow-black/50 overflow-hidden animate-fade-up">
+			class="rounded-lg border border-line bg-plot overflow-hidden animate-fade-up">
 			<img src="/images/screenshot.png" width="2174" height="1368"
 				alt="The MeterMaid app metering a stereo input: vertical bar meters for the left and right peak level and for loudness right now, over the last 3 seconds, and for the whole take, each under its number, with a target line at -23 LUFS, a peak limit line at -1 dBTP, and an on-target check that says to keep the current level."
 				class="w-full h-auto block">
@@ -47,21 +47,21 @@ description: >-
 
 		<div class="grid gap-6 mt-6 md:grid-cols-[2174fr_1192fr]">
 			<figure>
-				<div class="rounded-xl border border-ink-700 bg-ink-900 shadow-xl shadow-black/40 overflow-hidden">
+				<div class="rounded-lg border border-line bg-plot overflow-hidden">
 					<img src="/images/screenshot-spectrum.png" width="2174" height="1368" loading="lazy"
 						alt="MeterMaid with Settings open in its Input, Display, and Application sections and the spectrum analyzer switched on: the bar meters on the left, and a green-to-amber log-frequency spectrum with a pink noise guide curve on the right."
 						class="w-full h-auto block">
 				</div>
-				<figcaption class="text-ink-300 text-sm leading-relaxed mt-3">Switch on the spectrum analyzer and
+				<figcaption class="text-muted text-caption leading-relaxed mt-3">Switch on the spectrum analyzer and
 					choose what to show in Settings.</figcaption>
 			</figure>
 			<figure class="max-w-sm mx-auto md:max-w-none">
-				<div class="rounded-xl border border-ink-700 bg-ink-900 shadow-xl shadow-black/40 overflow-hidden">
+				<div class="rounded-lg border border-line bg-plot overflow-hidden">
 					<img src="/images/screenshot-compact.png" width="1192" height="1368" loading="lazy"
 						alt="MeterMaid in compact view: a narrow window with only the transport buttons, the input picker, the Always on Top pin, and the bar meters with their numbers."
 						class="w-full h-auto block">
 				</div>
-				<figcaption class="text-ink-300 text-sm leading-relaxed mt-3">Compact view fits beside your DAW.
+				<figcaption class="text-muted text-caption leading-relaxed mt-3">Compact view fits beside your DAW.
 				</figcaption>
 			</figure>
 		</div>
@@ -70,33 +70,33 @@ description: >-
 
 
 {{-- ═══ FEATURES ═══ --}}
-<section id="features" tabindex="-1" aria-label="Features" class="relative bg-ink-950">
-	<div class="relative z-10 max-w-6xl mx-auto px-6 py-20">
-		<h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-100 mb-10">Features</h2>
-		<div class="grid gap-x-12 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+<section id="features" tabindex="-1" aria-label="Features" class="relative bg-bg">
+	<div class="relative z-10 max-w-6xl mx-auto px-6 py-10 md:py-20">
+		<h2 class="font-display text-pair sm:text-title font-bold tracking-tight text-text mb-10">Features</h2>
+		<div class="grid gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
 			<div>
-				<h3 class="font-display text-xl font-semibold text-ink-100 mb-2">Loudness</h3>
-				<p class="text-ink-200 leading-relaxed">Bar meters show how loud you are right now (Momentary), over the last 3 seconds (Short-term), and across the whole take (Integrated). Range shows how much the loudness varies.</p>
+				<h3 class="font-display text-large font-semibold text-text mb-2">Loudness</h3>
+				<p class="text-soft leading-relaxed">Bar meters show how loud you are right now (Momentary), over the last 3 seconds (Short-term), and across the whole take (Integrated). Range shows how much the loudness varies.</p>
 			</div>
 			<div>
-				<h3 class="font-display text-xl font-semibold text-ink-100 mb-2">Suggested gain</h3>
-				<p class="text-ink-200 leading-relaxed">Set a target in LUFS and MeterMaid tells you how many dB to raise or lower the level, without going over your peak limit.</p>
+				<h3 class="font-display text-large font-semibold text-text mb-2">Suggested gain</h3>
+				<p class="text-soft leading-relaxed">Set a target in LUFS and MeterMaid tells you how many dB to raise or lower the level, without going over your peak limit.</p>
 			</div>
 			<div>
-				<h3 class="font-display text-xl font-semibold text-ink-100 mb-2">True peak</h3>
-				<p class="text-ink-200 leading-relaxed">A bar for each channel catches brief spikes. Set a peak limit in dBTP and see when a sound goes over it.</p>
+				<h3 class="font-display text-large font-semibold text-text mb-2">True peak</h3>
+				<p class="text-soft leading-relaxed">A bar for each channel catches brief spikes. Set a peak limit in dBTP and see when a sound goes over it.</p>
 			</div>
 			<div>
-				<h3 class="font-display text-xl font-semibold text-ink-100 mb-2">Spectrum analyzer</h3>
-				<p class="text-ink-200 leading-relaxed">Compare the tone of two sounds. Hold the maximum, keep a curve as a reference, or show a pink or brown noise guide.</p>
+				<h3 class="font-display text-large font-semibold text-text mb-2">Spectrum analyzer</h3>
+				<p class="text-soft leading-relaxed">Compare the tone of two sounds. Hold the maximum, keep a curve as a reference, or show a pink or brown noise guide.</p>
 			</div>
 			<div>
-				<h3 class="font-display text-xl font-semibold text-ink-100 mb-2">EBU R 128 scales</h3>
-				<p class="text-ink-200 leading-relaxed">Measures to EBU R 128 and ITU-R BS.1770. Switch the bars to the EBU +9 or +18 scale, or center the same ranges on your own target.</p>
+				<h3 class="font-display text-large font-semibold text-text mb-2">EBU R 128 scales</h3>
+				<p class="text-soft leading-relaxed">Measures to EBU R 128 and ITU-R BS.1770. Switch the bars to the EBU +9 or +18 scale, or center the same ranges on your own target.</p>
 			</div>
 			<div>
-				<h3 class="font-display text-xl font-semibold text-ink-100 mb-2">Compact view and Always on Top</h3>
-				<p class="text-ink-200 leading-relaxed">Shrink the window to just the meters and keep it above your DAW or patch editor.</p>
+				<h3 class="font-display text-large font-semibold text-text mb-2">Compact view and Always on Top</h3>
+				<p class="text-soft leading-relaxed">Shrink the window to just the meters and keep it above your DAW or patch editor.</p>
 			</div>
 		</div>
 	</div>
@@ -104,27 +104,27 @@ description: >-
 
 
 {{-- ═══ DOWNLOAD ═══ --}}
-<section id="download" tabindex="-1" aria-label="Download" class="relative bg-ink-900">
-	<div class="relative z-10 max-w-6xl mx-auto px-6 py-20">
-		<h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-100 mb-10">
+<section id="download" tabindex="-1" aria-label="Download" class="relative bg-plot">
+	<div class="relative z-10 max-w-6xl mx-auto px-6 py-10 md:py-20">
+		<h2 class="font-display text-pair sm:text-title font-bold tracking-tight text-text mb-10">
 			Download MeterMaid {{ release.version }}</h2>
 
-		<div class="grid gap-x-12 gap-y-10 md:grid-cols-3">
+		<div class="grid gap-x-10 gap-y-10 md:grid-cols-3">
 			<div>
 				<div class="flex items-center gap-3 mb-4">
 					<svg width="26" height="26" viewBox="0 0 24 24" fill="#e8ecf4" aria-hidden="true" focusable="false">
 						<path
 							d="M16.4 12.8c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.7-.4 6.8 1.1 9 .7 1.1 1.6 2.3 2.8 2.3 1.1 0 1.5-.7 2.9-.7 1.3 0 1.7.7 2.9.7 1.2 0 2-1.1 2.7-2.2.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.4-.9-2.4-3.5zM14.2 5.9c.6-.8 1-1.8.9-2.9-.9 0-2 .6-2.6 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.2z" />
 					</svg>
-					<h3 class="font-display text-xl font-semibold text-ink-100">macOS</h3>
+					<h3 class="font-display text-large font-semibold text-text">macOS</h3>
 				</div>
-				<div class="space-y-2.5">
+				<div class="space-y-2">
 					<a href="{{ release.downloads.macArm }}"
-						class="block bg-ink-800 hover:bg-ink-700 text-ink-100 font-medium px-4 py-3 rounded-md transition-colors">Apple Silicon</a>
+						class="download">Apple Silicon</a>
 					<a href="{{ release.downloads.macX64 }}"
-						class="block bg-ink-800 hover:bg-ink-700 text-ink-100 font-medium px-4 py-3 rounded-md transition-colors">Intel</a>
+						class="download">Intel</a>
 				</div>
-				<p class="mt-3 text-ink-300 text-sm leading-relaxed">Signed and notarized by Apple.</p>
+				<p class="mt-3 text-muted text-caption leading-relaxed">Signed and notarized by Apple.</p>
 			</div>
 			<div>
 				<div class="flex items-center gap-3 mb-4">
@@ -132,15 +132,15 @@ description: >-
 						<path
 							d="M3 5.5l7.5-1v7.2H3V5.5zM3 12.3h7.5v7.2L3 18.5v-6.2zM11.3 4.3L21 3v8.7h-9.7V4.3zM11.3 12.3H21V21l-9.7-1.3v-7.4z" />
 					</svg>
-					<h3 class="font-display text-xl font-semibold text-ink-100">Windows</h3>
+					<h3 class="font-display text-large font-semibold text-text">Windows</h3>
 				</div>
-				<div class="space-y-2.5">
+				<div class="space-y-2">
 					<a href="{{ release.downloads.winX64 }}"
-						class="block bg-ink-800 hover:bg-ink-700 text-ink-100 font-medium px-4 py-3 rounded-md transition-colors">Most PCs (x64)</a>
+						class="download">Most PCs (x64)</a>
 					<a href="{{ release.downloads.winArm }}"
-						class="block bg-ink-800 hover:bg-ink-700 text-ink-100 font-medium px-4 py-3 rounded-md transition-colors">ARM PCs (arm64)</a>
+						class="download">ARM PCs (arm64)</a>
 				</div>
-				<p class="mt-3 text-ink-300 text-sm leading-relaxed">If SmartScreen warns you, choose <em>More info</em>, then <em>Run anyway</em>. The installer isn't signed yet.</p>
+				<p class="mt-3 text-muted text-caption leading-relaxed">If SmartScreen warns you, choose <em>More info</em>, then <em>Run anyway</em>. The installer isn't signed yet.</p>
 			</div>
 			<div>
 				<div class="flex items-center gap-3 mb-4">
@@ -148,19 +148,19 @@ description: >-
 						<path
 							d="M12 2c-1.7 0-3 1.6-3 3.6 0 1 .2 1.7.2 2.6 0 .8-.7 1.5-1.4 2.6C7 12 6 13.5 6 15.4c0 .6.1 1 .3 1.5-.4.4-.7.9-.7 1.5 0 .4.2.8.5 1 .6.5 1.7.6 2.7 1 .7.3 1.3.8 2.2.8h2c.9 0 1.5-.5 2.2-.8 1-.4 2.1-.5 2.7-1 .3-.2.5-.6.5-1 0-.6-.3-1.1-.7-1.5.2-.5.3-.9.3-1.5 0-1.9-1-3.4-1.8-4.6-.7-1.1-1.4-1.8-1.4-2.6 0-.9.2-1.6.2-2.6C15 3.6 13.7 2 12 2zm-1.3 4c.4 0 .7.4.7.9s-.3.9-.7.9-.7-.4-.7-.9.3-.9.7-.9zm2.6 0c.4 0 .7.4.7.9s-.3.9-.7.9-.7-.4-.7-.9.3-.9.7-.9z" />
 					</svg>
-					<h3 class="font-display text-xl font-semibold text-ink-100">Linux</h3>
+					<h3 class="font-display text-large font-semibold text-text">Linux</h3>
 				</div>
-				<div class="space-y-2.5">
+				<div class="space-y-2">
 					<a href="{{ release.downloads.linX64 }}"
-						class="block bg-ink-800 hover:bg-ink-700 text-ink-100 font-medium px-4 py-3 rounded-md transition-colors">AppImage (x64)</a>
+						class="download">AppImage (x64)</a>
 					<a href="{{ release.downloads.linArm }}"
-						class="block bg-ink-800 hover:bg-ink-700 text-ink-100 font-medium px-4 py-3 rounded-md transition-colors">AppImage (arm64)</a>
+						class="download">AppImage (arm64)</a>
 				</div>
 			</div>
 		</div>
 
-		<p class="mt-10 text-ink-300 text-sm">
-			The <a href="{{ release.htmlUrl }}" class="text-green-400 link-underline" rel="noopener">release page on
+		<p class="mt-10 text-muted text-caption">
+			The <a href="{{ release.htmlUrl }}" class="link" rel="noopener">release page on
 				GitHub</a> also has .msi, .deb, and .rpm installers.
 		</p>
 	</div>
@@ -168,48 +168,48 @@ description: >-
 
 
 {{-- ═══ GETTING STARTED ═══ --}}
-<section id="getting-started" tabindex="-1" aria-label="Getting started" class="relative bg-ink-950">
-	<div class="relative z-10 max-w-6xl mx-auto px-6 py-20">
-		<h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-100 mb-10">Get started</h2>
-		<ol class="grid gap-x-12 gap-y-10 md:grid-cols-2 lg:grid-cols-4">
+<section id="getting-started" tabindex="-1" aria-label="Getting started" class="relative bg-bg">
+	<div class="relative z-10 max-w-6xl mx-auto px-6 py-10 md:py-20">
+		<h2 class="font-display text-pair sm:text-title font-bold tracking-tight text-text mb-10">Get started</h2>
+		<ol class="grid gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-4">
 			<li>
-				<h3 class="font-display text-lg font-semibold text-ink-100 mb-2"><span class="text-ink-300">1.</span> Open MeterMaid</h3>
-				<p class="text-ink-200 leading-relaxed">macOS asks for microphone access the first time. MeterMaid needs it to read any audio input, including USB interfaces.</p>
+				<h3 class="font-display text-large font-semibold text-text mb-2"><span class="text-muted">1.</span> Open MeterMaid</h3>
+				<p class="text-soft leading-relaxed">macOS asks for microphone access the first time. MeterMaid needs it to read any audio input, including USB interfaces.</p>
 			</li>
 			<li>
-				<h3 class="font-display text-lg font-semibold text-ink-100 mb-2"><span class="text-ink-300">2.</span> Choose your input</h3>
-				<p class="text-ink-200 leading-relaxed">Connect your interface or modeler over USB. To measure playback, use a virtual device such as BlackHole.</p>
+				<h3 class="font-display text-large font-semibold text-text mb-2"><span class="text-muted">2.</span> Choose your input</h3>
+				<p class="text-soft leading-relaxed">Connect your interface or modeler over USB. To measure playback, use a virtual device such as BlackHole.</p>
 			</li>
 			<li>
-				<h3 class="font-display text-lg font-semibold text-ink-100 mb-2"><span class="text-ink-300">3.</span> Press Start and play</h3>
-				<p class="text-ink-200 leading-relaxed">Play a short passage that includes a loud part.</p>
+				<h3 class="font-display text-large font-semibold text-text mb-2"><span class="text-muted">3.</span> Press Start and play</h3>
+				<p class="text-soft leading-relaxed">Play a short passage that includes a loud part.</p>
 			</li>
 			<li>
-				<h3 class="font-display text-lg font-semibold text-ink-100 mb-2"><span class="text-ink-300">4.</span> Adjust and repeat</h3>
-				<p class="text-ink-200 leading-relaxed">Raise or lower the level by the amount shown, press Reset, and play the passage again until it says On target.</p>
+				<h3 class="font-display text-large font-semibold text-text mb-2"><span class="text-muted">4.</span> Adjust and repeat</h3>
+				<p class="text-soft leading-relaxed">Raise or lower the level by the amount shown, press Reset, and play the passage again until it says On target.</p>
 			</li>
 		</ol>
-		<p class="mt-8 text-ink-200">For a full example, read
-			<a href="{{ site.blogPost }}" class="text-green-400 link-underline" rel="noopener">Level Guitar Patches with
+		<p class="mt-6 text-soft">For a full example, read
+			<a href="{{ site.blogPost }}" class="link" rel="noopener">Level Guitar Patches with
 				MeterMaid</a>.</p>
 
-		<h3 id="keyboard-shortcuts" class="font-display text-lg font-semibold text-ink-100 mt-14 mb-4">Keyboard shortcuts</h3>
+		<h3 id="keyboard-shortcuts" class="font-display text-large font-semibold text-text mt-10 mb-4">Keyboard shortcuts</h3>
 		<dl class="flex flex-wrap gap-x-10 gap-y-4">
 			<div class="flex items-center gap-3">
-				<dt><kbd class="font-mono text-sm text-ink-100 bg-ink-800 rounded px-2 py-1">S</kbd></dt>
-				<dd class="text-ink-200">Start or stop</dd>
+				<dt><kbd class="key">S</kbd></dt>
+				<dd class="text-soft">Start or stop</dd>
 			</div>
 			<div class="flex items-center gap-3">
-				<dt><kbd class="font-mono text-sm text-ink-100 bg-ink-800 rounded px-2 py-1">Space</kbd></dt>
-				<dd class="text-ink-200">Reset</dd>
+				<dt><kbd class="key">Space</kbd></dt>
+				<dd class="text-soft">Reset</dd>
 			</div>
 			<div class="flex items-center gap-3">
-				<dt><kbd class="font-mono text-sm text-ink-100 bg-ink-800 rounded px-2 py-1">C</kbd></dt>
-				<dd class="text-ink-200">Compact view</dd>
+				<dt><kbd class="key">C</kbd></dt>
+				<dd class="text-soft">Compact view</dd>
 			</div>
 			<div class="flex items-center gap-3">
-				<dt><kbd class="font-mono text-sm text-ink-100 bg-ink-800 rounded px-2 py-1">M</kbd></dt>
-				<dd class="text-ink-200">Spectrum max hold</dd>
+				<dt><kbd class="key">M</kbd></dt>
+				<dd class="text-soft">Spectrum max hold</dd>
 			</div>
 		</dl>
 	</div>
@@ -217,39 +217,39 @@ description: >-
 
 
 {{-- ═══ UPDATES ═══ --}}
-<section id="updates" tabindex="-1" aria-label="Updates" class="relative bg-ink-900">
-	<div class="relative z-10 max-w-6xl mx-auto px-6 py-20">
+<section id="updates" tabindex="-1" aria-label="Updates" class="relative bg-plot">
+	<div class="relative z-10 max-w-6xl mx-auto px-6 py-10 md:py-20">
 		@if(whatsnew.featured)
-		<h2 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-100 mb-2">
+		<h2 class="font-display text-pair sm:text-title font-bold tracking-tight text-text mb-2">
 			What's new in {{ whatsnew.featured.version }}</h2>
-		<p class="text-ink-300 text-sm mb-6">{{ whatsnew.featured.date }}</p>
-		<div class="whatsnew-body mb-8">{{{ whatsnew.featured.html }}}</div>
+		<p class="text-muted text-caption mb-6">{{ whatsnew.featured.date }}</p>
+		<div class="whatsnew-body mb-6">{{{ whatsnew.featured.html }}}</div>
 		@end
-		<a href="/updates/" class="text-green-400 link-underline">See all updates</a>
+		<a href="/updates/" class="link">See all updates</a>
 	</div>
 </section>
 
 
 {{-- ═══ FEEDBACK + SUPPORT ═══ --}}
-<div class="relative bg-ink-950">
-	<div class="relative z-10 max-w-6xl mx-auto px-6 py-20 grid gap-x-12 gap-y-14 md:grid-cols-2">
+<div class="relative bg-bg">
+	<div class="relative z-10 max-w-6xl mx-auto px-6 py-10 md:py-20 grid gap-x-10 gap-y-10 md:grid-cols-2">
 		<section id="feedback" tabindex="-1" aria-label="Feedback">
-			<h2 class="font-display text-2xl font-bold tracking-tight text-ink-100 mb-3">Send feedback</h2>
-			<p class="text-ink-200 leading-relaxed mb-6">Report a problem, request a feature, or ask a question on GitHub.</p>
+			<h2 class="font-display text-pair font-bold tracking-tight text-text mb-3">Send feedback</h2>
+			<p class="text-soft leading-relaxed mb-6">Report a problem, request a feature, or ask a question on GitHub.</p>
 			<div class="flex flex-wrap gap-4">
 				<a href="{{ site.repo }}/issues/new/choose"
-					class="border border-ink-600 text-ink-100 font-display font-medium px-6 py-3 rounded-lg hover:border-green-400 hover:text-green-400 transition-colors duration-200"
+					class="btn"
 					rel="noopener">Open an issue</a>
 				<a href="{{ site.repo }}/discussions"
-					class="border border-ink-600 text-ink-100 font-display font-medium px-6 py-3 rounded-lg hover:border-green-400 hover:text-green-400 transition-colors duration-200"
+					class="btn"
 					rel="noopener">Start a discussion</a>
 			</div>
 		</section>
 		<section id="support" tabindex="-1" aria-label="Support MeterMaid">
-			<h2 class="font-display text-2xl font-bold tracking-tight text-ink-100 mb-3">Support MeterMaid</h2>
-			<p class="text-ink-200 leading-relaxed mb-6">An optional tip helps pay for signing certificates and test hardware.</p>
+			<h2 class="font-display text-pair font-bold tracking-tight text-text mb-3">Support MeterMaid</h2>
+			<p class="text-soft leading-relaxed mb-6">An optional tip helps pay for signing certificates and test hardware.</p>
 			<a href="{{ site.koFi }}"
-				class="inline-block border border-ink-600 text-ink-100 font-display font-medium px-6 py-3 rounded-lg hover:border-green-400 hover:text-green-400 transition-colors duration-200"
+				class="btn"
 				rel="noopener">Buy me a coffee</a>
 		</section>
 	</div>

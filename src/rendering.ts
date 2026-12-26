@@ -1,4 +1,31 @@
 import { fmt } from "./metering";
+
+// The plots use the same colors as the rest of the app (design/tokens.css).
+// Read once, on the first draw: getComputedStyle is too slow for every frame.
+const NAMES = [
+	"plot",
+	"grid",
+	"grid-strong",
+	"text",
+	"muted",
+	"green",
+	"green-low",
+	"amber",
+	"red",
+	"blue",
+] as const;
+let cached: Record<(typeof NAMES)[number], string> | undefined;
+function palette() {
+	if (!cached) {
+		const root = getComputedStyle(document.documentElement);
+		cached = Object.fromEntries(
+			NAMES.map((name) => [name, root.getPropertyValue(`--${name}`).trim()]),
+		) as Record<(typeof NAMES)[number], string>;
+	}
+	return cached;
+}
+const FONT = '11px "JetBrains Mono", ui-monospace, monospace'; // --size-tick
+
 export const SPECTRUM_FLOOR = -90;
 export const SPECTRUM_TOP = 0;
 // Bar-meter scale, shared by the loudness (LUFS) and true-peak (dBTP) bars.
@@ -87,11 +114,12 @@ export function drawSpectrum(
 		offset,
 	} = view;
 
+	const color = palette();
 	const w = canvas.clientWidth;
 	const h = canvas.clientHeight;
 	ctx.clearRect(0, 0, w, h);
 
-	ctx.fillStyle = "#0c0e13";
+	ctx.fillStyle = color.plot;
 	ctx.fillRect(0, 0, w, h);
 
 	// Inner plot rectangle; everything data-driven is drawn inside this.
@@ -105,11 +133,11 @@ export function drawSpectrum(
 	const toY = (db: number) =>
 		pt + ((SPECTRUM_TOP - db) / (SPECTRUM_TOP - SPECTRUM_FLOOR)) * ph;
 
-	ctx.font = '10px "JetBrains Mono", ui-monospace, monospace';
+	ctx.font = FONT;
 	ctx.lineWidth = 1;
 
 	// dB grid lines + labels in the left gutter
-	ctx.strokeStyle = "rgba(255,255,255,0.05)";
+	ctx.strokeStyle = color.grid;
 	ctx.textBaseline = "middle";
 	ctx.textAlign = "right";
 	for (let db = SPECTRUM_TOP; db >= SPECTRUM_FLOOR; db -= 20) {
@@ -118,7 +146,7 @@ export function drawSpectrum(
 		ctx.moveTo(pl, y + 0.5);
 		ctx.lineTo(pl + pw, y + 0.5);
 		ctx.stroke();
-		ctx.fillStyle = "#929bb0";
+		ctx.fillStyle = color.muted;
 		ctx.fillText(`${db}`, pl - 4, y);
 	}
 
@@ -129,9 +157,7 @@ export function drawSpectrum(
 	for (const { hz, major } of GRID_HZ) {
 		if (hz >= nyquist) continue;
 		const x = pl + hzToX(hz, pw, nyquist);
-		ctx.strokeStyle = major
-			? "rgba(255,255,255,0.10)"
-			: "rgba(255,255,255,0.04)";
+		ctx.strokeStyle = major ? color["grid-strong"] : color.grid;
 		ctx.beginPath();
 		ctx.moveTo(x + 0.5, pt);
 		ctx.lineTo(x + 0.5, pb);
@@ -139,7 +165,7 @@ export function drawSpectrum(
 		// Only label major ticks, and skip any that would crowd the previous label
 		// (the log scale compresses the high end where labels would otherwise overlap).
 		if (major && x - lastLabelX >= 24) {
-			ctx.fillStyle = "#929bb0";
+			ctx.fillStyle = color.muted;
 			ctx.fillText(fmtHz(hz), x, h - 3);
 			lastLabelX = x;
 		}
@@ -149,22 +175,15 @@ export function drawSpectrum(
 	// Calibrated noise guide, re-anchored to the Target loudness each frame.
 	// Drawn first: it's the most background-y of the overlays.
 	if (guideCurve && guideCurve.length > 0) {
-		strokeBandCurve(
-			ctx,
-			guideCurve,
-			pl,
-			pw,
-			toY,
-			"rgba(110, 168, 254, 0.6)",
-			1.5,
-			offset,
-		);
+		strokeBandCurve(ctx, guideCurve, pl, pw, toY, color.blue, 1.5, offset);
 	}
 
 	// Frozen reference curve: drawn before the bars so it reads as a
 	// background guide the live spectrum is compared against.
 	if (refCurve && refCurve.length > 0) {
-		strokeBandCurve(ctx, refCurve, pl, pw, toY, "rgba(242, 193, 78, 0.6)", 1.5);
+		ctx.setLineDash([6, 4]);
+		strokeBandCurve(ctx, refCurve, pl, pw, toY, color.text, 1.5);
+		ctx.setLineDash([]);
 	}
 
 	const hasCeil =
@@ -175,20 +194,20 @@ export function drawSpectrum(
 		const barW = pw / n;
 
 		const grad = ctx.createLinearGradient(0, pt, 0, pb);
-		grad.addColorStop(0, "#ff5d5d");
-		grad.addColorStop(0.35, "#ffd24a");
-		grad.addColorStop(0.7, "#54e08a");
-		grad.addColorStop(1, "#2a9d8f");
+		grad.addColorStop(0, color.red);
+		grad.addColorStop(0.35, color.amber);
+		grad.addColorStop(0.7, color.green);
+		grad.addColorStop(1, color["green-low"]);
 
 		for (let i = 0; i < n; i++) {
 			const db = Math.max(SPECTRUM_FLOOR, Math.min(SPECTRUM_TOP, spec[i]));
 			const y = toY(db);
 			// Bands over the clip ceiling render hot instead of the gradient.
-			ctx.fillStyle = hasCeil && spec[i] >= ceil ? "#ff5d5d" : grad;
+			ctx.fillStyle = hasCeil && spec[i] >= ceil ? color.red : grad;
 			ctx.fillRect(pl + i * barW, y, barW - 1, pb - y);
 		}
 
-		ctx.fillStyle = "rgba(255,255,255,0.75)";
+		ctx.fillStyle = color.text;
 		for (let i = 0; i < Math.min(n, peaks.length); i++) {
 			const y = toY(peaks[i]);
 			ctx.fillRect(pl + i * barW, y - 1, barW - 1, 2);
@@ -199,7 +218,7 @@ export function drawSpectrum(
 	// peak-hold's translucent per-band ticks. It survives Stop/Start, so it is
 	// drawn even while idle (latest === null).
 	if (maxHoldOn && maxPeaks.length > 0) {
-		strokeBandCurve(ctx, maxPeaks, pl, pw, toY, "#ffffff", 2);
+		strokeBandCurve(ctx, maxPeaks, pl, pw, toY, color.text, 2);
 	}
 
 	// Clip-ceiling reference line. The spectrum Y-axis and the ceiling are both
@@ -207,14 +226,14 @@ export function drawSpectrum(
 	// drawn here (it's a different, time-averaged unit).
 	if (hasCeil) {
 		const y = toY(ceil);
-		ctx.strokeStyle = "rgba(255, 93, 93, 0.8)";
+		ctx.strokeStyle = color.red;
 		ctx.setLineDash([4, 3]);
 		ctx.beginPath();
 		ctx.moveTo(pl, y + 0.5);
 		ctx.lineTo(pl + pw, y + 0.5);
 		ctx.stroke();
 		ctx.setLineDash([]);
-		ctx.fillStyle = "rgba(255, 93, 93, 0.9)";
+		ctx.fillStyle = color.red;
 		ctx.textAlign = "right";
 		// Near the plot top (the common −1 dBTP case) a label above the line
 		// would clip against the canvas edge — drop it below the line instead.
@@ -271,6 +290,7 @@ function drawHover(
 	const { hover, spec, maxHoldOn, maxPeaks, refCurve, guideCurve, offset } =
 		view;
 	if (!hover) return;
+	const color = palette();
 	const { x, y } = hover;
 	if (x < pl || x > pl + pw || y < pt || y > pb) return;
 
@@ -305,13 +325,13 @@ function drawHover(
 		}
 	}
 
-	ctx.strokeStyle = "rgba(255,255,255,0.25)";
+	ctx.strokeStyle = color.muted;
 	ctx.beginPath();
 	ctx.moveTo(x + 0.5, pt);
 	ctx.lineTo(x + 0.5, pb);
 	ctx.stroke();
 	if (dotY !== null) {
-		ctx.fillStyle = "#fff";
+		ctx.fillStyle = color.text;
 		ctx.beginPath();
 		ctx.arc(x, dotY, 2.5, 0, Math.PI * 2);
 		ctx.fill();
@@ -319,7 +339,7 @@ function drawHover(
 
 	// Readout box, offset from the cursor and clamped inside the plot rect
 	// (flips to the left of the cursor near the right edge).
-	const lineH = 13;
+	const lineH = 14;
 	let boxW = 0;
 	for (const s of lines) boxW = Math.max(boxW, ctx.measureText(s).width);
 	boxW += 12;
@@ -328,11 +348,11 @@ function drawHover(
 	if (bx + boxW > pl + pw) bx = x - 12 - boxW;
 	bx = Math.max(pl, Math.min(bx, pl + pw - boxW));
 	const by = Math.max(pt, Math.min(y + 12, pb - boxH));
-	ctx.fillStyle = "rgba(12, 14, 19, 0.92)";
+	ctx.fillStyle = color.plot;
 	ctx.fillRect(bx, by, boxW, boxH);
-	ctx.strokeStyle = "rgba(255,255,255,0.18)";
+	ctx.strokeStyle = color.muted;
 	ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
-	ctx.fillStyle = "rgba(255,255,255,0.85)";
+	ctx.fillStyle = color.text;
 	ctx.textBaseline = "middle";
 	for (let l = 0; l < lines.length; l++) {
 		ctx.fillText(lines[l], bx + 6, by + 4 + lineH * l + lineH / 2);
@@ -353,9 +373,6 @@ const METER_PAD_BOTTOM_LABELS = 16; // room for the L / R and EBU labels under t
 const METER_PAD_RIGHT = 6;
 const METER_PAD_RIGHT_LU = 26; // room for the LU scale (.lu-axis in styles.css)
 const METER_MAX_BAR_W = 120;
-const METER_GREEN = "#54e08a";
-const METER_AMBER = "#f2c14e";
-const METER_RED = "#ff5d5d";
 
 interface MeterView {
 	nTp: number;
@@ -383,12 +400,13 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 		mMarker,
 		sMarker,
 	} = view;
+	const color = palette();
 	const metersCanvas = mctx.canvas;
 	const w = metersCanvas.clientWidth;
 	const h = metersCanvas.clientHeight;
 	mctx.clearRect(0, 0, w, h);
 
-	mctx.fillStyle = "#0c0e13";
+	mctx.fillStyle = color.plot;
 	mctx.fillRect(0, 0, w, h);
 
 	const padR = lu ? METER_PAD_RIGHT_LU : METER_PAD_RIGHT;
@@ -415,17 +433,17 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 			ph;
 
 	const slot = pw / (nTp + 3);
-	const barW = Math.max(2, Math.min(slot * 0.62, METER_MAX_BAR_W));
+	const barW = Math.max(2, Math.min(slot * 0.6, METER_MAX_BAR_W));
 	const tpW = slot * nTp; // true-peak bars come first; loudness bars follow
 	const loudX = pl + tpW;
 	const loudW = slot * 3;
 
-	mctx.font = '10px "JetBrains Mono", ui-monospace, monospace';
+	mctx.font = FONT;
 	mctx.lineWidth = 1;
 	mctx.textBaseline = "middle";
-	const MIN_LABEL_GAP = 13; // px between scale labels before thinning them
+	const MIN_LABEL_GAP = 14; // px between scale labels before thinning them
 	const gridLine = (x0: number, x1: number, y: number) => {
-		mctx.strokeStyle = "rgba(255,255,255,0.05)";
+		mctx.strokeStyle = color.grid;
 		mctx.beginPath();
 		mctx.moveTo(x0, y + 0.5);
 		mctx.lineTo(x1, y + 0.5);
@@ -437,7 +455,7 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 	while ((ph * dbStep) / (METER_TOP - METER_FLOOR) < MIN_LABEL_GAP) dbStep *= 2;
 	const dbGridRight = lu ? loudX : pl + pw;
 	mctx.textAlign = "right";
-	mctx.fillStyle = "#929bb0";
+	mctx.fillStyle = color.muted;
 	for (let db = 0; db >= METER_FLOOR; db -= dbStep) {
 		const y = toY(dbAxis, db);
 		gridLine(pl, dbGridRight, y);
@@ -456,7 +474,7 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 		for (let v = Math.ceil(lu.floor / step) * step; v <= lu.top; v += step) {
 			const y = toY(loudAxis, target + v);
 			gridLine(loudX, pl + pw, y);
-			mctx.fillStyle = `rgba(255,255,255,${v === 0 ? 0.6 : 0.32})`;
+			mctx.fillStyle = v === 0 ? color.text : color.muted;
 			mctx.fillText(v > 0 ? `+${v}` : `${v}`, pl + pw + 4, y);
 		}
 	}
@@ -471,8 +489,8 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 	// Same green as the spectrum bars' lower range, anchored to the scale so
 	// every bar shades identically at a given level.
 	const green = mctx.createLinearGradient(0, pb, 0, pt);
-	green.addColorStop(0, "#2a9d8f");
-	green.addColorStop(1, METER_GREEN);
+	green.addColorStop(0, color["green-low"]);
+	green.addColorStop(1, color.green);
 
 	// A bar is filled zone by zone, bottom up; `mark` is the flat colour a
 	// marker takes while it sits in that zone.
@@ -480,23 +498,23 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 	const greenTo = (upTo: number): Zone => ({
 		upTo,
 		fill: green,
-		mark: METER_GREEN,
+		mark: color.green,
 	});
 	const loudZones: Zone[] = lu
 		? [
 				greenTo(target - LU_ON_TARGET),
-				{ upTo: target + LU_ON_TARGET, fill: METER_AMBER, mark: METER_AMBER },
-				{ upTo: Infinity, fill: METER_RED, mark: METER_RED },
+				{ upTo: target + LU_ON_TARGET, fill: color.amber, mark: color.amber },
+				{ upTo: Infinity, fill: color.red, mark: color.red },
 			]
 		: hasTarget
 			? [
 					greenTo(target),
-					{ upTo: Infinity, fill: METER_AMBER, mark: METER_AMBER },
+					{ upTo: Infinity, fill: color.amber, mark: color.amber },
 				]
 			: [greenTo(Infinity)];
 	const peakZones: Zone[] = [
 		greenTo(hasCeil ? ceil : 0),
-		{ upTo: Infinity, fill: METER_RED, mark: METER_RED },
+		{ upTo: Infinity, fill: color.red, mark: color.red },
 	];
 
 	// Same order as the readouts above, fastest to slowest: True Peak (one bar
@@ -538,7 +556,7 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 	);
 
 	// Faint divider: the true-peak bars are a different quantity (dBTP, not LUFS).
-	mctx.strokeStyle = "rgba(255,255,255,0.10)";
+	mctx.strokeStyle = color["grid-strong"];
 	mctx.beginPath();
 	mctx.moveTo(Math.round(loudX) + 0.5, pt);
 	mctx.lineTo(Math.round(loudX) + 0.5, pb);
@@ -548,7 +566,7 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 		const { value, axis, zones, marker, label } = bars[i];
 		const x = pl + (i + 0.5) * slot - barW / 2;
 
-		mctx.fillStyle = "rgba(255,255,255,0.04)";
+		mctx.fillStyle = color.grid;
 		mctx.fillRect(x, pt, barW, ph);
 
 		if (value !== undefined && Number.isFinite(value) && value > axis.floor) {
@@ -571,16 +589,16 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 		if (marker && marker.value > axis.floor) {
 			const y = Math.round(toY(axis, marker.value));
 			if (marker.onBar) {
-				mctx.fillStyle = "rgba(12, 14, 19, 0.9)";
+				mctx.fillStyle = color.plot;
 				mctx.fillRect(x, y - 2.5, barW, 5);
 			}
 			const zone = zones.find((z) => marker.value <= z.upTo);
-			mctx.fillStyle = zone ? zone.mark : METER_GREEN;
+			mctx.fillStyle = zone ? zone.mark : color.green;
 			mctx.fillRect(x, y - 1.5, barW, 3);
 		}
 
 		if (label) {
-			mctx.fillStyle = "#929bb0";
+			mctx.fillStyle = color.muted;
 			mctx.textAlign = "center";
 			mctx.fillText(label, x + barW / 2, pb + padB / 2 + 1);
 		}
@@ -592,7 +610,7 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 			(t) => mctx.measureText(t).width <= loudW - 8,
 		);
 		if (text) {
-			mctx.fillStyle = "rgba(110, 168, 254, 0.9)";
+			mctx.fillStyle = color.blue;
 			mctx.textAlign = "center";
 			mctx.fillText(text, loudX + loudW / 2, pb + padB / 2 + 1);
 		}
@@ -611,7 +629,7 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 			loudW,
 			toY(loudAxis, target),
 			pt,
-			"rgba(110, 168, 254, 0.95)",
+			color.blue,
 			[`target ${target} LUFS`, `target ${target}`, `${target}`],
 			loudX + slot * 2 - gutter,
 			gutter * 2,
@@ -624,7 +642,7 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 			tpW,
 			toY(dbAxis, ceil),
 			pt,
-			"rgba(255, 93, 93, 0.95)",
+			color.red,
 			[`limit ${ceil} dBTP`, `limit ${ceil}`, `${ceil}`],
 			nTp > 1 ? pl + slot - gutter : loudX - gutter,
 			nTp > 1 ? gutter * 2 : gutter,
@@ -655,17 +673,17 @@ function meterLimitLine(
 	mctx.stroke();
 	mctx.setLineDash([]);
 
-	const text = labels.find((t) => mctx.measureText(t).width + 6 <= gapW);
+	const text = labels.find((t) => mctx.measureText(t).width + 4 <= gapW);
 	if (!text) return;
-	const tagW = mctx.measureText(text).width + 6;
+	const tagW = mctx.measureText(text).width + 4;
 	const tagH = 13;
 	const left = Math.round(gapX + (gapW - tagW) / 2);
 	// Above the line, unless that would run off the top of the plot.
 	const top = y - 3 - tagH < plotTop ? y + 3 : y - 3 - tagH;
-	mctx.fillStyle = "rgba(12, 14, 19, 0.88)";
+	mctx.fillStyle = palette().plot;
 	mctx.fillRect(left, top, tagW, tagH);
 	mctx.fillStyle = color;
 	mctx.textAlign = "left";
 	mctx.textBaseline = "middle";
-	mctx.fillText(text, left + 3, top + tagH / 2 + 0.5);
+	mctx.fillText(text, left + 2, top + tagH / 2 + 0.5);
 }

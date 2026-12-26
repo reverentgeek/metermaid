@@ -67,7 +67,7 @@ The spectrum shows the peak amplitude of the mono mix in each frequency band in 
 
 ## Always on Top
 
-Click the pin at the right of the toolbar to keep MeterMaid visible while you work in another app. A filled green pin means the window is pinned. Click it again to unpin. The setting stays with that window when you switch between regular and compact views. Each new window starts unpinned.
+Click the pin at the right of the toolbar to keep MeterMaid visible while you work in another app. A light, filled pin means the window is pinned. Click it again to unpin. The setting stays with that window when you switch between regular and compact views. Each new window starts unpinned.
 
 ## Keyboard shortcuts
 

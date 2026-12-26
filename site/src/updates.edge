@@ -4,25 +4,25 @@ title: What's new in MeterMaid
 description: A plain-English summary of what's new in each version of MeterMaid, written for musicians.
 ---
 
-<section aria-label="Changelog" class="relative bg-ink-950">
-	<div class="relative z-10 max-w-3xl mx-auto px-6 py-20 sm:py-24">
-		<h1 class="font-display text-4xl sm:text-5xl font-bold tracking-tight text-ink-100 mb-12">What's new</h1>
+<section aria-label="Changelog" class="relative bg-bg">
+	<div class="relative z-10 max-w-3xl mx-auto px-6 py-10 md:py-20">
+		<h1 class="font-display text-pair sm:text-title font-bold tracking-tight text-text mb-10">What's new</h1>
 
-		<div class="space-y-12">
+		<div class="space-y-10">
 			@each(rel in whatsnew.releases)
 			<article>
 				<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3">
-					<h2 class="font-display text-2xl font-bold text-ink-100">v{{ rel.version }}</h2>
-					<span class="text-ink-300 text-sm">{{ rel.date }}</span>
+					<h2 class="font-display text-large font-bold text-text">v{{ rel.version }}</h2>
+					<span class="text-muted text-caption">{{ rel.date }}</span>
 				</div>
 				<div class="whatsnew-body">{{{ rel.html }}}</div>
 			</article>
 			@end
 		</div>
 
-		<div class="mt-16">
+		<div class="mt-10">
 			<a href="{{ site.repo }}/releases"
-				class="inline-flex items-center gap-2 border border-ink-600 text-ink-100 font-display font-medium px-6 py-3 rounded-lg hover:border-green-400 hover:text-green-400 transition-colors duration-200" rel="noopener">
+				class="btn" rel="noopener">
 				Technical release notes on GitHub
 			</a>
 		</div>

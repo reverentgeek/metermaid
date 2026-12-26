@@ -42,7 +42,7 @@ export function leveling(
 		return {
 			state: "target",
 			label: "On target",
-			text: "✓",
+			text: "", // the check icon stands in for a number
 			detail: "Keep the current level.",
 		};
 

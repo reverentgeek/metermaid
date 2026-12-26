@@ -1,0 +1,63 @@
+/* Every color, gap, corner and text size in the app and on the website.
+   The app (src/styles.css, src/rendering.ts) and the site
+   (site/src/css/styles.css) both read this file. docs/design-system.md says
+   when to use each one. */
+:root {
+  /* Colors */
+  --bg: #0a0c10;
+  --plot: #0c0e13;
+  --panel: #141821;
+  --control: #1b2030;
+  --line: #262c3a;
+  --edge: #6b7790;
+  --text: #e8ecf4;
+  --soft: #b6bcca;
+  --muted: #8b93a7;
+  --green: #54e08a;
+  --green-bright: #7ae8a4;
+  --green-low: #2a9d8f;
+  --amber: #f2c14e;
+  --amber-bright: #ffd24a;
+  --amber-low: #d6a436;
+  --red: #ff5d5d;
+  --blue: #8cbaff;
+  --green-tint: rgba(84, 224, 138, 0.1);
+  --amber-tint: rgba(242, 193, 78, 0.1);
+  --red-tint: rgba(255, 93, 93, 0.12);
+  --grid: rgba(255, 255, 255, 0.05);
+  --grid-strong: rgba(255, 255, 255, 0.1);
+  --scrim: rgba(5, 7, 11, 0.7);
+
+  /* Gaps, in 4px units, numbered as in Tailwind */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-10: 40px;
+  --space-20: 80px;
+
+  /* Corners */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Least heights of anything you press */
+  --control-app: 32px;
+  --control-site: 48px;
+  --target-least: 24px;
+
+  /* Text sizes */
+  --size-tick: 11px; /* plot scales, keys, compact view */
+  --size-label: 12px; /* labels, units, status */
+  --size-ui: 13px; /* app controls and messages */
+  --size-caption: 14px; /* number fields, website captions */
+  --size-body: 16px; /* website text, dialog titles, small readings */
+  --size-large: 20px; /* readings, website lead and item titles */
+  --size-pair: 28px; /* paired website sections, section titles on a phone */
+  --size-title: 36px; /* large readings, website section titles */
+  --size-page: 60px; /* the website home page title */
+
+  /* Tooltips and dialogs only */
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.45);
+}

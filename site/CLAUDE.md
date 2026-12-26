@@ -44,12 +44,14 @@ The Playwright suite asserts every download link still resolves to a `…/releas
 
 ## Design System
 
-Custom Tailwind v4 theme tokens in `src/css/styles.css` `@theme`, lifted from the **MeterMaid app's own palette** so the site matches the product:
+The site and the app share [`../design/tokens.css`](../design/tokens.css). [`../docs/design-system.md`](../docs/design-system.md) says when to use each value and component. `src/css/styles.css` maps the tokens to Tailwind names and **switches off Tailwind's own colors, text sizes, corners and shadows**, so a class such as `text-3xl` or `bg-gray-900` makes no CSS.
 
-- **Colors:** `ink-*` (dark blue-grays, `ink-950` #0a0c10 background → `ink-100` #e8ecf4 text), and the meter accent trio `green-400` #54e08a, `amber-400` #f2c14e, `red-400` #ff5d5d.
-- **Fonts:** `font-display` (Space Grotesk), `font-body` (Inter), `font-mono` (JetBrains Mono) — Google Fonts.
-- **Font weights use Tailwind v4 names** (`font-medium`, `font-semibold`, `font-bold`). Numeric forms such as `font-600` generate no CSS.
-- Custom classes: `.link-underline`, `.skip-link`.
+- **Colors:** `bg-bg`, `bg-plot` (every second band), `border-line`, `text-text`, `text-soft` (paragraphs), `text-muted` (captions).
+- **Text:** `text-caption`, `text-body`, `text-large`, `text-pair`, `text-title`, `text-page`.
+- **Gaps:** steps 1, 2, 3, 4, 6, 10 and 20 only.
+- **Components:** `.btn`, `.btn-primary` (one on the page), `.download`, `.link` (in text), `.nav-link`, `.key`.
+- **Fonts:** `font-display` (Space Grotesk 600/700), `font-body` (Inter 400/600/700), `font-mono` (JetBrains Mono), from Google Fonts. Use Tailwind's weight names (`font-semibold`, `font-bold`). Numeric forms such as `font-600` generate no CSS.
+- `tests/design.spec.js` fails on a class that makes no CSS, a gap off the scale, or a button under 48px.
 - All animations are disabled under `prefers-reduced-motion` (a Playwright test enforces this).
 
 ## Edge.js Templating Notes

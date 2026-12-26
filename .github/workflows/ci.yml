@@ -22,7 +22,8 @@ jobs:
   # "app = any changed file that isn't a site file" can't be expressed as an
   # OR-of-globs (a leading '**' always wins over a later '!negation'), so we
   # walk the changed-file list directly. Site files = site/** plus the
-  # site-owned root files (netlify.toml and the site-deploy workflow).
+  # site-owned root files (netlify.toml and the site-deploy workflow). design/
+  # holds the colors and sizes both use, so a change there runs both.
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -65,6 +66,8 @@ jobs:
               # Website (site/ wins first, so site docs like site/CLAUDE.md and
               # the page-content site/content/*.md still build + test the site).
               site/*|netlify.toml|.github/workflows/site-deploy.yml) site=true ;;
+              # The app and the website share these design tokens.
+              design/*) app=true; site=true ;;
               # Documentation needs neither the Rust matrix nor the site build,
               # so a root README/CHANGELOG/CLAUDE/LICENSE or docs/ edit (even when
               # bundled into a website PR) does not spin up build-and-test.
