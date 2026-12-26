@@ -29,9 +29,9 @@ Two global data files feed the templates. Keep version/URL facts here, never har
 
 `src/_data/release.js` — async build-time lookup, available as `release.*`:
 
-- Calls the GitHub Releases API for the **latest published release**, then derives `release.version`, `release.tag`, `release.htmlUrl`, and `release.downloads.{macArm,macX64,winX64,winArm,linX64,linArm}` (exact `browser_download_url`s from the API). The version badges, the 6 download buttons, and the JSON-LD all read from this — so they refresh automatically on every build.
+- Calls the GitHub Releases API for the **latest published release**, then derives `release.version`, `release.tag`, `release.htmlUrl`, and `release.downloads.{macArm,macX64,winX64,winArm,linX64,linArm}` (exact `browser_download_url`s from the API). The version in the Download heading, the 6 download buttons, and the JSON-LD all read from this — so they refresh automatically on every build.
 - On API failure (offline, or the unauthenticated 60/hr rate limit) it logs a warning and falls back to a pinned `FALLBACK_VERSION` so the build never breaks. Set `GITHUB_TOKEN` in the build env to raise the limit. Bump `FALLBACK_VERSION` only as a safety net; normal builds ignore it.
-- Asset matching uses the names the metermaid release workflow uploads (macOS `…_aarch64.dmg` / `…_x64.dmg`; Windows `…_x64-setup.exe` / `…_arm64-setup.exe`; Linux `…_amd64.AppImage` / `…_aarch64.AppImage`). The `.msi`, `.deb`, and `.rpm` formats are reached via the "all assets" link → `release.htmlUrl`. If those asset-name patterns ever change in the app's release workflow, update `ASSET_MAP` here to match.
+- Asset matching uses the names the metermaid release workflow uploads (macOS `…_aarch64.dmg` / `…_x64.dmg`; Windows `…_x64-setup.exe` / `…_arm64-setup.exe`; Linux `…_amd64.AppImage` / `…_aarch64.AppImage`). The `.msi`, `.deb`, and `.rpm` formats are reached via the "release page on GitHub" link → `release.htmlUrl`. If those asset-name patterns ever change in the app's release workflow, update `ASSET_MAP` here to match.
 
 The Playwright suite asserts every download link still resolves to a `…/releases/download/vX.Y.Z/…` URL, so a broken fetch or renamed asset fails the build.
 
@@ -48,7 +48,8 @@ Custom Tailwind v4 theme tokens in `src/css/styles.css` `@theme`, lifted from th
 
 - **Colors:** `ink-*` (dark blue-grays, `ink-950` #0a0c10 background → `ink-100` #e8ecf4 text), and the meter accent trio `green-400` #54e08a, `amber-400` #f2c14e, `red-400` #ff5d5d.
 - **Fonts:** `font-display` (Space Grotesk), `font-body` (Inter), `font-mono` (JetBrains Mono) — Google Fonts.
-- Custom classes: `.spectrum-bar` (hero EQ animation), `.feature-card`, `.download-card`, `.grid-overlay`, `.text-gradient-meter`, `.link-underline`, `.skip-link`.
+- **Font weights use Tailwind v4 names** (`font-medium`, `font-semibold`, `font-bold`). Numeric forms such as `font-600` generate no CSS.
+- Custom classes: `.link-underline`, `.skip-link`.
 - All animations are disabled under `prefers-reduced-motion` (a Playwright test enforces this).
 
 ## Edge.js Templating Notes

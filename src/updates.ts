@@ -27,9 +27,7 @@ export function createUpdates(
 	let updateInFlight = false;
 
 	function showUpdateBanner(update: Update) {
-		updateMessage.textContent = `MeterMaid ${update.version} is available${
-			update.currentVersion ? ` (you have ${update.currentVersion})` : ""
-		}.`;
+		updateMessage.textContent = `MeterMaid ${update.version} is available.`;
 		updateNotes.textContent = (update.body ?? "").trim();
 		updateNotes.hidden = updateNotes.textContent === "";
 		updateBanner.hidden = false;
@@ -57,7 +55,7 @@ export function createUpdates(
 				}, 2000);
 			}
 		} catch (e) {
-			if (manual) reportError("Check for updates", e);
+			if (manual) reportError("Couldn’t check for updates", e);
 		} finally {
 			if (manual) {
 				updateCheckBtn.disabled = false;
@@ -97,7 +95,7 @@ export function createUpdates(
 			// (On Windows the NSIS installer takes over and exits the app itself.)
 			await relaunch();
 		} catch (e) {
-			reportError("Install update", e);
+			reportError("Couldn’t install the update", e);
 			updateInFlight = false;
 			updateInstall.disabled = false;
 			updateDismiss.disabled = false;

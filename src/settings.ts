@@ -60,7 +60,6 @@ export async function readSettings() {
 		target: validLevel("target", values.target) ? values.target : -23,
 		ceiling: validLevel("ceiling", values.ceiling) ? values.ceiling : -1,
 		autoStart: values.autoStart === true,
-		resetHintSeen: values.resetHintSeen === true,
 		maxHold: values.maxHold === true,
 		guide:
 			values.guide === "pink" || values.guide === "brown" ? values.guide : "",

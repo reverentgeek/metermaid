@@ -29,7 +29,7 @@ test("gain accounts for the ceiling before tolerance, including stopped edits", 
 	await page.keyboard.press("Tab");
 	await expect(warning).toContainText("earlier peak limit");
 	await expect(warning).not.toContainText("over peak limit");
-	await expect(page.locator("#clipFlag")).toBeVisible();
+	await expect(page.locator("#tpCard")).toHaveClass(/clipping/);
 });
 
 test("missing levels do not generate false warnings or negative zero", async ({

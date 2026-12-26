@@ -54,7 +54,7 @@ function hzToX(hz: number, w: number, nyquist: number): number {
 // bars never draw over them. Left holds the dB scale, bottom the frequencies.
 const PLOT_PAD_LEFT = 28;
 const PLOT_PAD_BOTTOM = 14;
-const PLOT_PAD_TOP = 4;
+const PLOT_PAD_TOP = 6; // half a label's height, so the top one isn't clipped
 const PLOT_PAD_RIGHT = 14;
 
 interface SpectrumView {
@@ -588,7 +588,7 @@ export function drawMeters(mctx: CanvasRenderingContext2D, view: MeterView) {
 
 	// Name the mode under the loudness bars, so it shows in compact view too.
 	if (ebu && lu) {
-		const text = [`EBU R 128 · +${lu.top} scale`, `EBU +${lu.top}`].find(
+		const text = [`EBU R 128, +${lu.top} scale`, `EBU +${lu.top}`].find(
 			(t) => mctx.measureText(t).width <= loudW - 8,
 		);
 		if (text) {

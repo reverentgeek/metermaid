@@ -56,32 +56,6 @@ body {
 	transform: translateY(0);
 }
 
-/* ── Brand meter gradient (matches the app logo / spectrum) ── */
-.text-gradient-meter {
-	background: linear-gradient(180deg, var(--color-red-400) 0%, var(--color-amber-400) 50%, var(--color-green-400) 100%);
-	-webkit-background-clip: text;
-	background-clip: text;
-	color: transparent;
-}
-
-/* ── Animated spectrum backdrop ── */
-@keyframes bar-rise {
-	from {
-		transform: scaleY(0.05);
-		opacity: 0;
-	}
-	to {
-		transform: scaleY(1);
-		opacity: 1;
-	}
-}
-
-.spectrum-bar {
-	transform-box: fill-box;
-	transform-origin: bottom;
-	animation: bar-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
 @keyframes fade-up {
 	from {
 		opacity: 0;
@@ -111,9 +85,6 @@ body {
 .delay-200 { animation-delay: 0.2s; }
 .delay-300 { animation-delay: 0.3s; }
 .delay-500 { animation-delay: 0.5s; }
-.delay-700 { animation-delay: 0.7s; }
-.delay-900 { animation-delay: 0.9s; }
-.delay-1100 { animation-delay: 1.1s; }
 
 /* ── "What's new" prose (HTML rendered from content/whatsnew.md markdown) ── */
 .whatsnew-body {
@@ -175,56 +146,7 @@ body {
 	color: var(--color-green-500);
 }
 
-/* ── Subtle grid texture overlay ── */
-.grid-overlay::before {
-	content: "";
-	position: absolute;
-	inset: 0;
-	opacity: 0.4;
-	background-image:
-		linear-gradient(to right, rgba(38, 44, 58, 0.35) 1px, transparent 1px),
-		linear-gradient(to bottom, rgba(38, 44, 58, 0.35) 1px, transparent 1px);
-	background-size: 48px 48px;
-	mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
-	pointer-events: none;
-	z-index: 0;
-}
-
-/* ── Feature card ── */
-.feature-card {
-	position: relative;
-	transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-}
-.feature-card::before {
-	content: "";
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 3px;
-	height: 0;
-	background: var(--color-green-400);
-	transition: height 0.3s ease;
-}
-.feature-card:hover {
-	transform: translateY(-4px);
-	border-color: var(--color-ink-600);
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-}
-.feature-card:hover::before,
-.feature-card:focus-within::before {
-	height: 100%;
-}
-
-/* ── Download card ── */
-.download-card {
-	transition: transform 0.25s ease, border-color 0.25s ease;
-}
-.download-card:hover {
-	transform: translateY(-3px);
-	border-color: var(--color-green-500);
-}
-
-/* ── Primary button shimmer underline ── */
+/* ── Link underline on hover ── */
 .link-underline {
 	position: relative;
 }
@@ -258,15 +180,9 @@ body {
 	}
 
 	.animate-fade-up,
-	.animate-fade-in,
-	.spectrum-bar {
+	.animate-fade-in {
 		opacity: 1;
 		transform: none;
 		animation: none !important;
-	}
-
-	.feature-card:hover,
-	.download-card:hover {
-		transform: none;
 	}
 }

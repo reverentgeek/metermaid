@@ -33,11 +33,11 @@
       </div>
       <select id="device" aria-label="Input device" class="device-select" title="Input device"></select>
       <button id="start" disabled class="btn btn-primary" title="Measure the selected input (S). Include the loudest part of your performance or recording.">Start</button>
-      <button id="reset" class="btn btn-reset" hidden title="Start a fresh measurement after changing the sound or level (Space).">↻ <span class="label-full">Reset measurement</span><span class="label-short">Reset</span></button>
+      <button id="reset" class="btn btn-reset" hidden title="Start a fresh measurement after changing the sound or level (Space).">Reset</button>
       <button id="stop" class="btn" hidden title="Freeze this take so you can read the results (S).">Stop</button>
-      <span id="elapsed" class="elapsed" hidden title="Time since Start or Reset, including pauses. Compare similar passages of the same length."><span class="label-full">Measured for </span><span id="elapsedTime">00:00</span></span>
+      <span id="elapsed" class="elapsed" hidden title="Time since Start or Reset, including pauses. Compare similar passages of the same length."><span id="elapsedTime">00:00</span></span>
       <button id="dropFlag" class="drop-flag" type="button" hidden aria-expanded="false" aria-controls="dropBanner" title="Some audio was missed. Click for details.">⚠<span class="label-full"> Audio dropped</span></button>
-      <span id="status" role="status" class="status">stopped</span>
+      <span id="status" role="status" class="status"></span>
       <button id="settingsToggle" class="btn btn-small" type="button" aria-expanded="false" aria-controls="settingsPanel" title="Channels, sample rate, and display options">Settings</button>
       <button id="compactToggle" class="btn btn-small" type="button" aria-pressed="false" title="Compact view: hide the settings rows so several meters fit side by side (C)">Compact</button>
       <button id="pinToggle" class="btn btn-small" type="button" disabled aria-label="Always on Top" aria-pressed="false" title="Keep MeterMaid on top">
@@ -82,11 +82,11 @@
         </label>
         <label class="check" title="Show the numbers above the True Peak bars">
           <input id="showTpReadout" type="checkbox" checked />
-          Peak level
+          Peak level number
         </label>
         <label class="check" title="Show the numbers above the Momentary and Short-term bars">
           <input id="showMsReadouts" type="checkbox" checked />
-          Right now and Last 3 seconds
+          Right now and Last 3 seconds numbers
         </label>
         <label class="check" title="Show how much to raise or lower the level based on the whole take and your peak limit.">
           <input id="showSuggestedGain" type="checkbox" checked />
@@ -99,25 +99,19 @@
       </div>
       <div class="cfg-group" role="group" aria-labelledby="appHeading">
         <strong id="appHeading">Application</strong>
-        <label class="check" title="Start capturing automatically on launch when the saved device is available">
+        <label class="check" title="Only when the saved input is connected">
           <input id="autostart" type="checkbox" />
-          Auto-start
+          Start measuring on launch
         </label>
         <button id="updateCheck" class="btn btn-small" type="button" title="Check for a newer version of MeterMaid">Check for updates</button>
       </div>
-    </div>
-
-    <div id="resetHint" class="hint" hidden>
-      <span class="hint-icon" aria-hidden="true">↻</span>
-      <span class="hint-text">Use the same passage for each comparison. Press <strong>Reset</strong> after changing the sound or level. Hover over a reading for help.</span>
-      <button id="hintDismiss" class="hint-dismiss" type="button" title="Got it" aria-label="Dismiss hint">Got it</button>
     </div>
 
     <div id="errorBanner" class="error-banner" hidden>
       <span class="error-icon" aria-hidden="true">⚠</span>
       <div class="error-body">
         <span id="errorMessage" class="error-message" role="alert"></span>
-        <span class="error-report">Still stuck? Report it at github.com/reverentgeek/metermaid/issues</span>
+        <a class="error-report about-link" href="https://github.com/reverentgeek/metermaid/issues">Report this problem</a>
       </div>
       <button id="errorCopy" class="btn btn-small" type="button" title="Copy the error details">Copy</button>
       <button id="errorDismiss" class="error-dismiss" type="button" title="Dismiss" aria-label="Dismiss error">×</button>
@@ -127,7 +121,7 @@
       <span class="update-icon" aria-hidden="true">⚠</span>
       <div class="update-body">
         <span id="dropMessage" class="update-message" role="status"></span>
-        <span class="update-notes">The meter may have missed a peak. Press Reset to start a fresh measurement. If it keeps happening, close other busy apps or try a larger buffer size on your audio interface.</span>
+        <span class="update-notes">A peak may be missing, so measure again. If it keeps happening, close other apps or use a larger buffer size on your audio interface.</span>
       </div>
       <button id="dropDismiss" class="update-dismiss" type="button" title="Dismiss" aria-label="Dismiss dropped-audio details">×</button>
     </div>
@@ -138,7 +132,7 @@
         <span id="updateMessage" class="update-message" role="status"></span>
         <span id="updateNotes" class="update-notes"></span>
       </div>
-      <button id="updateInstall" class="btn btn-small btn-primary" type="button" title="Download the update and restart MeterMaid">Install &amp; Restart</button>
+      <button id="updateInstall" class="btn btn-small" type="button" title="Download the update and restart MeterMaid">Install &amp; Restart</button>
       <button id="updateDismiss" class="update-dismiss" type="button" title="Dismiss" aria-label="Dismiss update notice">×</button>
     </div>
 
@@ -187,26 +181,26 @@
       <div id="metersPanel" class="meters-panel">
         <div class="meter-heads">
           <div class="meter-head" id="tpCard" data-help="peak">
-            <div class="label"><span class="label-full">Peak level</span><span class="label-short">Peak</span> <span class="clip-flag" id="clipFlag">LIMIT</span></div>
+            <div class="label"><span class="label-full">Peak level</span><span class="label-short">Peak</span></div>
             <div class="value" id="truePeak">—</div>
-            <div class="unit">True peak · dBTP</div>
+            <div class="unit">True peak dBTP</div>
             <div class="subvalue">Max <span id="truePeakMax">—</span></div>
           </div>
           <div class="meter-head ms" data-help="note">
             <div class="label"><span class="label-full">Right now</span><span class="label-short">Now</span></div>
             <div class="value" id="momentary">—</div>
-            <div class="unit">Momentary · LUFS</div>
+            <div class="unit">Momentary LUFS</div>
           </div>
           <div class="meter-head ms" data-help="phrase">
             <div class="label"><span class="label-full">Last 3 seconds</span><span class="label-short">3 sec</span></div>
             <div class="value" id="shortTerm">—</div>
-            <div class="unit">Short-term · LUFS</div>
+            <div class="unit">Short-term LUFS</div>
           </div>
           <div class="meter-head" data-help="take">
             <div class="label"><span class="label-full">Whole take</span><span class="label-short">Take</span></div>
             <div class="value" id="integrated">—</div>
-            <div class="unit">Integrated · LUFS</div>
-            <div class="subvalue"><span class="label-full">Range</span><span class="label-short">LRA</span> <span id="lra">—</span> LU</div>
+            <div class="unit">Integrated LUFS</div>
+            <div class="subvalue">Range <span id="lra">—</span><span class="label-full"> LU</span></div>
           </div>
         </div>
         <div id="peakNotice" hidden></div>
@@ -229,9 +223,8 @@
             <input id="maxHold" type="checkbox" />
             Max hold
           </label>
-          <button id="maxHoldClear" class="btn btn-small" type="button" title="Clear the held maximum curve">Clear</button>
-          <button id="freezeRef" class="btn btn-small" type="button" title="Freeze the held maximum (or the live spectrum) as a background reference curve">Freeze ref</button>
-          <button id="clearRef" class="btn btn-small" type="button" title="Remove the reference curve" disabled>Clear ref</button>
+          <button id="maxHoldClear" class="btn btn-small" type="button" title="Clear the held maximum curve" aria-label="Clear max hold" hidden>Clear</button>
+          <button id="freezeRef" class="btn btn-small" type="button" title="Keep the current curve in the background to compare with">Set reference</button>
         </div>
         <div class="spectrum-wrap">
           <canvas id="spectrum" aria-label="Frequency spectrum in dBFS"></canvas>
@@ -240,9 +233,8 @@
     </section>
 
     <footer class="shortcut-bar" aria-label="Keyboard shortcuts">
-      <span class="shortcut-title">Hints</span>
-      <span class="shortcut"><kbd>S</kbd> Start / stop</span>
-      <span class="shortcut"><kbd>Space</kbd> Reset measurement</span>
+      <span class="shortcut"><kbd>S</kbd> Start or stop</span>
+      <span class="shortcut"><kbd>Space</kbd> Reset</span>
       <span class="shortcut"><kbd>C</kbd> Compact view</span>
       <span id="maxHoldHint" class="shortcut"><kbd>M</kbd> Spectrum max hold</span>
     </footer>
@@ -263,19 +255,14 @@
         </svg>
         <h2 id="aboutTitle" class="about-name">MeterMaid</h2>
         <p class="about-version">version <span id="aboutVersion">—</span></p>
-        <p class="about-desc">A cross-platform LUFS / loudness meter</p>
-        <p class="about-author">Created by David Neal</p>
+        <p class="about-desc">A LUFS loudness meter</p>
         <p class="about-links">
           <a class="about-link" href="https://reverentgeek.com">reverentgeek.com</a>
-          <span class="about-sep" aria-hidden="true">·</span>
           <a class="about-link" href="https://github.com/reverentgeek/metermaid">GitHub</a>
-        </p>
-        <p class="about-links">
           <a class="about-link" href="https://github.com/reverentgeek/metermaid/issues">Submit feedback</a>
-          <span class="about-sep" aria-hidden="true">·</span>
           <a class="about-link" href="https://ko-fi.com/reverentgeek">Buy me a coffee</a>
         </p>
-        <p class="about-copyright">© 2026 David Neal · MIT License</p>
+        <p class="about-copyright">© 2026 David Neal, MIT License</p>
         <p id="aboutAsio" class="about-asio" hidden>
           This Windows build links the Steinberg ASIO™ SDK and is distributed
           under the

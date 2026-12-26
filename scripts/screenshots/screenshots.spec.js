@@ -103,7 +103,6 @@ async function open(page, settings, size) {
 		device: DEVICE,
 		channels: "0,1",
 		sampleRate: 48000,
-		resetHintSeen: true,
 		...settings,
 	});
 	await page.click("#start");

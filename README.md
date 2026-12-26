@@ -92,7 +92,7 @@ The app meters any **input device** the OS exposes. To meter a hardware unit’s
 
 MeterMaid remembers your setup between launches: the window size, position, and monitor, as well as the selected device, channels, sample rate, target LUFS, peak limit, loudness scale, and the display options in the Settings panel (bar meters, true-peak readout, Momentary / Short-term readouts, suggested gain, spectrum analyzer, compact view). Restored selections are re-validated against the hardware actually present. If the saved device is gone, it falls back to the system default with a notice, and invalid channels or sample rates fall back gracefully. If the monitor the window was last on has been disconnected, the window is recentered on an available display rather than restored off-screen.
 
-Enable **Auto-start** to begin capturing on launch whenever a valid saved device and channels are restored.
+Turn on **Start measuring on launch** to begin capturing on launch whenever a valid saved device and channels are restored.
 
 ## Updates
 

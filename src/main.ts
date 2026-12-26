@@ -126,7 +126,7 @@ let lastPeakTs = 0; // timestamp of the last true-peak ballistics update (ms)
 let lastFrameTs = 0; // timestamp of the last spectrum frame (ms)
 let latchedAt: number | null = null;
 // When the current integrated measurement began (Start or the last Reset), on
-// the performance.now() clock; drives the "Measured for" timer.
+// the performance.now() clock; drives the elapsed timer.
 let measureStart = 0;
 let shownElapsedSec = -1;
 // Which plots are visible; both persist in settings.json. The bar meters are
@@ -160,14 +160,11 @@ const targetInput = $<HTMLInputElement>("target");
 const ceilingInput = $<HTMLInputElement>("ceiling");
 const deltaEl = $<HTMLDivElement>("delta");
 const tpCard = $<HTMLDivElement>("tpCard");
-const clipFlag = $<HTMLSpanElement>("clipFlag");
 const autostartInput = $<HTMLInputElement>("autostart");
 const errorBanner = $<HTMLDivElement>("errorBanner");
 const errorMessage = $<HTMLSpanElement>("errorMessage");
 const errorCopy = $<HTMLButtonElement>("errorCopy");
 const errorDismiss = $<HTMLButtonElement>("errorDismiss");
-const resetHint = $<HTMLDivElement>("resetHint");
-const hintDismiss = $<HTMLButtonElement>("hintDismiss");
 const aboutModal = $<HTMLDivElement>("aboutModal");
 const aboutClose = $<HTMLButtonElement>("aboutClose");
 const aboutVersion = $<HTMLSpanElement>("aboutVersion");
@@ -176,7 +173,6 @@ const guideSelect = $<HTMLSelectElement>("guide");
 const maxHoldInput = $<HTMLInputElement>("maxHold");
 const maxHoldClearBtn = $<HTMLButtonElement>("maxHoldClear");
 const freezeRefBtn = $<HTMLButtonElement>("freezeRef");
-const clearRefBtn = $<HTMLButtonElement>("clearRef");
 const compactToggle = $<HTMLButtonElement>("compactToggle");
 const settingsToggle = $<HTMLButtonElement>("settingsToggle");
 const settingsPanel = $<HTMLDivElement>("settingsPanel");
@@ -223,7 +219,6 @@ const isTextEntry = (el: HTMLElement | null) =>
 		!!el.closest("textarea, [role='textbox']") ||
 		(el instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(el.type)));
 
-let resetHintSeen = false;
 let userTarget = targetInput.valueAsNumber;
 let userCeiling = ceilingInput.valueAsNumber;
 
@@ -245,7 +240,7 @@ function persist() {
 	});
 }
 
-function setStatus(text: string, kind: "ok" | "err" | "idle") {
+function setStatus(text: string, kind: "err" | "idle") {
 	statusEl.textContent = text;
 	statusEl.className = `status status-${kind}`;
 }
@@ -280,7 +275,7 @@ function hideError() {
 function reportError(context: string, e: unknown) {
 	const detail = errText(e);
 	console.error(`${context}:`, e);
-	setStatus("error", "err");
+	setStatus("Error", "err");
 	errorMessage.textContent = `${context}: ${detail}`;
 	errorBanner.hidden = false;
 }
@@ -339,13 +334,14 @@ const devices = createDevices({
 	rateSelect,
 	startBtn,
 	changed: () => {
+		updateGain(); // "Press Start" depends on having an input
 		requestFrame();
 		void refreshGuide();
 	},
 	persist,
 	reportError,
 	setStatus(text, kind) {
-		if (latest && text === "stopped") showLastMeasurement();
+		if (latest && text === "") showLastMeasurement();
 		else setStatus(text, kind);
 	},
 	hideError,
@@ -374,52 +370,37 @@ async function start() {
 		streamRate = info.sampleRate;
 		if (guideKind) void refreshGuide();
 		// Name the metered channels ("Ch 3–4"), not just how many: with several
-		// windows open on one interface that is what tells them apart.
+		// windows open on one interface that is what tells them apart. The device
+		// and rate are in the tooltip.
 		const mode =
 			channelSelect.selectedOptions[0]?.textContent ||
 			(info.channels === 1 ? "mono" : `${info.channels} ch`);
-		source = `${info.deviceName} · ${info.sampleRate / 1000} kHz · ${mode}`;
+		source = `${info.deviceName}, ${mode}, ${info.sampleRate / 1000} kHz`;
 		statusEl.title = source;
-		setStatus(`${info.sampleRate / 1000} kHz · ${mode}`, "ok");
+		setStatus(mode, "idle");
 		hideError();
-		maybeShowResetHint();
 		requestFrame(); // start the render loop (it self-sustains while running)
 	} catch (e) {
 		devices.lock(false);
-		reportError("Start capture", e);
+		reportError("Couldn’t start", e);
 	}
-}
-
-// Show the "Reset between takes" hint once, the first time capture starts.
-function maybeShowResetHint() {
-	if (!resetHintSeen) resetHint.hidden = false;
-}
-
-// Hide the hint and remember it's been seen, so it never shows again. Called
-// when the user dismisses it or uses Reset for the first time.
-async function markResetHintSeen() {
-	resetHint.hidden = true;
-	if (resetHintSeen) return;
-	resetHintSeen = true;
-	await saveSettings({ resetHintSeen: true });
 }
 
 async function stop(fault?: StreamError) {
 	if (fault ? !capture.ownsFault(fault) : !capture.canStop) return;
 	if (fault) {
 		if (capture.running) interrupted = true;
-		reportError("Audio device", fault.message);
+		reportError("Measuring stopped", fault.message);
 	} else setStatus("Stopping…", "idle");
 	stopBtn.disabled = true;
 	resetBtn.hidden = true;
-	resetHint.hidden = true;
 	try {
 		await capture.stop();
 	} catch (error) {
 		startBtn.hidden = true;
 		stopBtn.hidden = false;
 		stopBtn.textContent = "Retry Stop";
-		reportError("Stop capture", error);
+		reportError("Couldn’t stop", error);
 		return;
 	} finally {
 		stopBtn.disabled = false;
@@ -436,12 +417,12 @@ async function stop(fault?: StreamError) {
 }
 
 function showLastMeasurement() {
-	const label = interrupted ? "Incomplete take" : "Stopped · Last measurement";
-	setStatus(latest ? label : "Stopped", interrupted ? "err" : "idle");
-	statusEl.title = latest ? `${label} · ${source}` : "";
+	const label = interrupted ? "Incomplete take" : "Last take";
+	setStatus(latest ? label : "", interrupted ? "err" : "idle");
+	statusEl.title = latest ? `${label}: ${source}` : "";
 }
 
-// "Measured for 02:34": how long the integrated measurement has been running.
+// "02:34": how long the integrated measurement has been running.
 // Timed on the UI side from Start / Reset, so it can lead the engine's own
 // window by the few milliseconds a Reset takes to arrive.
 function restartElapsed() {
@@ -543,12 +524,17 @@ function updateGain() {
 						: "Incomplete take. Start again to check your level.",
 				)
 			: !latest && capture.idle
-				? noAdvice("Press Start, then perform or play back a short passage.")
+				? noAdvice(
+						deviceSelect.options.length && !deviceSelect.value
+							? "Connect an audio input."
+							: "Press Start, then perform or play back a short passage.",
+					)
 				: leveling(
 						latest?.integrated ?? LOUDNESS_FLOOR,
 						peak,
 						targetInput.valueAsNumber,
 						ceilingInput.valueAsNumber,
+						capture.running,
 					);
 	if (result.label !== gainLabel.textContent)
 		gainLabel.textContent = result.label;
@@ -565,7 +551,6 @@ function updateGain() {
 		peakNotice.hidden = !warning;
 		metersPanel.classList.toggle("over-limit", peak > Math.min(userCeiling, 0));
 		tpCard.classList.toggle("clipping", !!warning);
-		clipFlag.classList.toggle("on", !!warning);
 	}
 }
 
@@ -663,8 +648,6 @@ function applyView() {
 	metersPanel.classList.toggle("no-tp-readout", !showTpReadout);
 	metersPanel.classList.toggle("no-ms-readouts", !showMsReadouts);
 	deltaEl.hidden = !showSuggestedGain;
-	// The Reset hint is about settling the suggested gain; it goes with it.
-	document.body.classList.toggle("no-suggested-gain", !showSuggestedGain);
 	document.body.classList.toggle("compact", compact);
 	compactToggle.textContent = compact ? "Expand" : "Compact";
 	compactToggle.setAttribute("aria-pressed", String(compact));
@@ -752,7 +735,8 @@ function frame(now: number) {
 			target: targetInput.valueAsNumber,
 			ceil,
 			lu,
-			ebu: lu !== null && isEbuScale(),
+			// Outside compact view the tag beside Target already says so.
+			ebu: compact && lu !== null && isEbuScale(),
 			latest,
 			displayedPeaks,
 			tpMarkers,
@@ -782,7 +766,7 @@ function setDropFlag(ms: number) {
 	}
 	const amount =
 		ms < 1 ? "under 1 ms" : `${Math.round(ms).toLocaleString()} ms`;
-	dropMessage.textContent = `MeterMaid missed ${amount} of audio since Start or the last Reset because the computer couldn't keep up.`;
+	dropMessage.textContent = `MeterMaid missed ${amount} of audio because the computer couldn’t keep up.`;
 }
 
 function setDropBanner(open: boolean) {
@@ -797,7 +781,6 @@ function beginTake() {
 	resetBallistics();
 	latchedAt = null;
 	tpCard.classList.remove("clipping");
-	clipFlag.classList.remove("on");
 	for (const id of [
 		"integrated",
 		"momentary",
@@ -817,9 +800,8 @@ async function resetMeasurement() {
 	try {
 		if (!(await capture.reset())) return;
 		beginTake();
-		void markResetHintSeen();
 	} catch (error) {
-		reportError("Reset measurement", error);
+		reportError("Couldn’t reset", error);
 	}
 }
 
@@ -879,7 +861,7 @@ async function refreshGuide() {
 		guideKind = "";
 		guideSelect.value = "";
 		guideCurve = null;
-		reportError("Load guide curve", e);
+		reportError("Couldn’t load the guide", e);
 	}
 	requestFrame();
 }
@@ -909,8 +891,8 @@ window.addEventListener("DOMContentLoaded", async () => {
 		userCeiling = saved.ceiling;
 		ceilingInput.value = String(userCeiling);
 		autostartInput.checked = saved.autoStart;
-		resetHintSeen = saved.resetHintSeen;
 		maxHoldInput.checked = maxHoldOn = saved.maxHold;
+		maxHoldClearBtn.hidden = !maxHoldOn;
 		guideSelect.value = guideKind = saved.guide;
 		showMetersInput.checked = showMeters = saved.showMeters;
 		showSpectrumInput.checked = showSpectrum = saved.showSpectrum;
@@ -940,7 +922,6 @@ window.addEventListener("DOMContentLoaded", async () => {
 	startBtn.addEventListener("click", () => void start());
 	stopBtn.addEventListener("click", () => void stop());
 	resetBtn.addEventListener("click", resetMeasurement);
-	hintDismiss.addEventListener("click", () => void markResetHintSeen());
 	const checkForUpdates = createUpdates(reportError);
 
 	// About dialog: links open in the system browser (not the webview), and a
@@ -955,14 +936,16 @@ window.addEventListener("DOMContentLoaded", async () => {
 			if (on) aboutAsio.hidden = false;
 		})
 		.catch(() => {});
+	document.addEventListener("click", (e) => {
+		const link = (e.target as Element).closest<HTMLAnchorElement>(
+			".about-link",
+		);
+		if (!link) return;
+		e.preventDefault();
+		void openUrl(link.href);
+	});
 	aboutModal.addEventListener("click", (e) => {
 		const target = e.target as HTMLElement;
-		const link = target.closest<HTMLAnchorElement>(".about-link");
-		if (link) {
-			e.preventDefault();
-			void openUrl(link.href);
-			return;
-		}
 		if (target === aboutModal) hideAbout();
 	});
 	aboutClose.addEventListener("click", hideAbout);
@@ -1152,6 +1135,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 	});
 	maxHoldInput.addEventListener("change", () => {
 		maxHoldOn = maxHoldInput.checked;
+		maxHoldClearBtn.hidden = !maxHoldOn;
 		void persist();
 		requestFrame(); // shows/hides the held line, even while idle
 	});
@@ -1160,6 +1144,12 @@ window.addEventListener("DOMContentLoaded", async () => {
 		requestFrame();
 	});
 	freezeRefBtn.addEventListener("click", () => {
+		if (refCurve) {
+			refCurve = null;
+			freezeRefBtn.textContent = "Set reference";
+			requestFrame();
+			return;
+		}
 		// Snapshot the held maximum when it has data; otherwise the live
 		// spectrum. No-op when nothing has been captured yet.
 		const src =
@@ -1168,12 +1158,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 				: latest?.spectrum;
 		if (!src || src.length === 0) return;
 		refCurve = src.slice();
-		clearRefBtn.disabled = false;
-		requestFrame();
-	});
-	clearRefBtn.addEventListener("click", () => {
-		refCurve = null;
-		clearRefBtn.disabled = true;
+		freezeRefBtn.textContent = "Clear reference";
 		requestFrame();
 	});
 

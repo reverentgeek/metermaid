@@ -88,11 +88,11 @@
 						<rect x="384" y="96" width="32" height="320" rx="12" />
 					</g>
 				</svg>
-				<span class="font-display text-lg font-600 tracking-tight text-ink-100 group-hover:text-green-400 transition-colors">MeterMaid</span>
+				<span class="font-display text-lg font-semibold tracking-tight text-ink-100 group-hover:text-green-400 transition-colors">MeterMaid</span>
 			</a>
-			<div class="flex items-center gap-6 text-sm font-500">
+			<div class="flex items-center gap-6 text-sm font-medium">
 				<a href="/#features" class="hidden sm:inline-block link-underline text-ink-200 hover:text-ink-100 transition-colors">Features</a>
-				<a href="/#download" class="hidden sm:inline-block link-underline text-ink-200 hover:text-ink-100 transition-colors">Download</a>
+				<a href="/#download" class="inline-block link-underline text-ink-200 hover:text-ink-100 transition-colors">Download</a>
 				<a href="/#getting-started" class="hidden md:inline-block link-underline text-ink-200 hover:text-ink-100 transition-colors">Get started</a>
 				<a href="/updates/" class="hidden md:inline-block link-underline text-ink-200 hover:text-ink-100 transition-colors">Updates</a>
 				<a href="{{ site.repo }}" class="inline-flex items-center gap-2 text-ink-200 hover:text-green-400 transition-colors" rel="noopener">
@@ -109,7 +109,7 @@
 		{{{ content }}}
 	</main>
 
-	<footer class="relative border-t border-ink-700 bg-ink-900">
+	<footer class="relative bg-ink-900">
 		<div class="relative z-10 max-w-6xl mx-auto px-6 py-12">
 			<div class="grid gap-8 sm:grid-cols-2 items-start">
 				<div>
@@ -125,10 +125,10 @@
 								<rect x="384" y="96" width="32" height="320" rx="12" />
 							</g>
 						</svg>
-						<span class="font-display text-base font-600 text-ink-100">MeterMaid</span>
+						<span class="font-display text-base font-semibold text-ink-100">MeterMaid</span>
 					</div>
 					<p class="text-ink-300 text-sm leading-relaxed max-w-md">
-						A free, open-source desktop loudness meter. Built with Tauri, a Rust audio engine and a web UI.
+						A free, open-source desktop loudness meter.
 					</p>
 				</div>
 				<nav class="flex flex-col sm:items-end gap-2 text-sm" aria-label="Footer">
@@ -141,7 +141,6 @@
 			</div>
 			<div class="mt-10 pt-6 border-t border-ink-800 flex flex-col sm:flex-row items-center justify-between gap-3">
 				<p class="text-ink-300 text-sm">&copy; {{ new Date().getFullYear() }} {{ site.author }}. MIT licensed. Built with <a href="https://sitesquatch.dev/" class="link-underline text-ink-200 hover:text-green-400 transition-colors" rel="noopener">SiteSquatch {{ ssqch.version }}</a>.</p>
-				<p class="text-ink-300 text-xs font-mono tracking-wide">EBU R128 · ITU-R BS.1770</p>
 			</div>
 		</div>
 	</footer>

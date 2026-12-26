@@ -173,3 +173,46 @@ test("auto-start reuses the guide request for the restored input", async ({
 		{ device: "Interface", channels: [2, 3], sampleRate: 44100 },
 	]);
 });
+
+test("the advice only names a button that is on screen", async ({ page }) => {
+	await launch(page);
+	const detail = page.locator("#gainDetail");
+	await expect(detail).toContainText("Press Start");
+	await page.click("#start");
+	await page.evaluate(() => window.desktop.meter({ truePeakMaxDb: -14 }));
+	await expect(detail).toContainText("press Reset");
+	await page.click("#stop");
+	await expect(detail).toContainText("press Start");
+});
+
+test("with no inputs, asks for one instead of offering Start", async ({
+	page,
+}) => {
+	await page.clock.install();
+	await launch(page);
+	await page.evaluate(() => {
+		window.desktop.devices = [];
+	});
+	await page.clock.fastForward(2100);
+	await expect(page.locator("#gainDetail")).toHaveText(
+		"Connect an audio input.",
+	);
+	await expect(page.locator("#start")).toBeDisabled();
+	await expect(page.locator("#device option:checked")).toHaveText(
+		"No input devices found",
+	);
+});
+
+test("one button sets and clears the spectrum reference", async ({ page }) => {
+	await launch(page, { showSpectrum: true });
+	const reference = page.locator("#freezeRef");
+	await page.click("#start");
+	await page.evaluate(() => window.desktop.meter());
+	await reference.click();
+	await expect(reference).toHaveText("Clear reference");
+	await reference.click();
+	await expect(reference).toHaveText("Set reference");
+	await expect(page.locator("#maxHoldClear")).toBeHidden();
+	await page.check("#maxHold");
+	await expect(page.locator("#maxHoldClear")).toBeVisible();
+});
