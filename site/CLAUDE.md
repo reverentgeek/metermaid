@@ -29,9 +29,9 @@ Two global data files feed the templates. Keep version/URL facts here, never har
 
 `src/_data/release.js` — async build-time lookup, available as `release.*`:
 
-- Calls the GitHub Releases API for the **latest published release**, then derives `release.version`, `release.tag`, `release.htmlUrl`, and `release.downloads.{macArm,macX64,winX64,winArm,linX64,linArm}` (exact `browser_download_url`s from the API). The version badges, the 6 download buttons, and the JSON-LD all read from this — so they refresh automatically on every build.
+- Calls the GitHub Releases API for the **latest published release**, then derives `release.version`, `release.tag`, `release.htmlUrl`, and `release.downloads.{macArm,macX64,winX64,winArm,linX64,linArm}` (exact `browser_download_url`s from the API). The version in the Download heading, the 6 download buttons, and the JSON-LD all read from this — so they refresh automatically on every build.
 - On API failure (offline, or the unauthenticated 60/hr rate limit) it logs a warning and falls back to a pinned `FALLBACK_VERSION` so the build never breaks. Set `GITHUB_TOKEN` in the build env to raise the limit. Bump `FALLBACK_VERSION` only as a safety net; normal builds ignore it.
-- Asset matching uses the names the metermaid release workflow uploads (macOS `…_aarch64.dmg` / `…_x64.dmg`; Windows `…_x64-setup.exe` / `…_arm64-setup.exe`; Linux `…_amd64.AppImage` / `…_aarch64.AppImage`). The `.msi`, `.deb`, and `.rpm` formats are reached via the "all assets" link → `release.htmlUrl`. If those asset-name patterns ever change in the app's release workflow, update `ASSET_MAP` here to match.
+- Asset matching uses the names the metermaid release workflow uploads (macOS `…_aarch64.dmg` / `…_x64.dmg`; Windows `…_x64-setup.exe` / `…_arm64-setup.exe`; Linux `…_amd64.AppImage` / `…_aarch64.AppImage`). The `.msi`, `.deb`, and `.rpm` formats are reached via the "release page on GitHub" link → `release.htmlUrl`. If those asset-name patterns ever change in the app's release workflow, update `ASSET_MAP` here to match.
 
 The Playwright suite asserts every download link still resolves to a `…/releases/download/vX.Y.Z/…` URL, so a broken fetch or renamed asset fails the build.
 
@@ -44,11 +44,14 @@ The Playwright suite asserts every download link still resolves to a `…/releas
 
 ## Design System
 
-Custom Tailwind v4 theme tokens in `src/css/styles.css` `@theme`, lifted from the **MeterMaid app's own palette** so the site matches the product:
+The site and the app share [`../design/tokens.css`](../design/tokens.css). [`../docs/design-system.md`](../docs/design-system.md) says when to use each value and component. `src/css/styles.css` maps the tokens to Tailwind names and **switches off Tailwind's own colors, text sizes, corners and shadows**, so a class such as `text-3xl` or `bg-gray-900` makes no CSS.
 
-- **Colors:** `ink-*` (dark blue-grays, `ink-950` #0a0c10 background → `ink-100` #e8ecf4 text), and the meter accent trio `green-400` #54e08a, `amber-400` #f2c14e, `red-400` #ff5d5d.
-- **Fonts:** `font-display` (Space Grotesk), `font-body` (Inter), `font-mono` (JetBrains Mono) — Google Fonts.
-- Custom classes: `.spectrum-bar` (hero EQ animation), `.feature-card`, `.download-card`, `.grid-overlay`, `.text-gradient-meter`, `.link-underline`, `.skip-link`.
+- **Colors:** `bg-bg`, `bg-plot` (every second band), `border-line`, `text-text`, `text-soft` (paragraphs), `text-muted` (captions).
+- **Text:** `text-caption`, `text-body`, `text-large`, `text-pair`, `text-title`, `text-page`.
+- **Gaps:** steps 1, 2, 3, 4, 6, 10 and 20 only.
+- **Components:** `.btn`, `.btn-primary` (one on the page), `.download`, `.link` (in text), `.nav-link`, `.key`.
+- **Fonts:** `font-display` (Space Grotesk 600/700), `font-body` (Inter 400/600/700), `font-mono` (JetBrains Mono), from Google Fonts. Use Tailwind's weight names (`font-semibold`, `font-bold`). Numeric forms such as `font-600` generate no CSS.
+- `tests/design.spec.js` fails on a class that makes no CSS, a gap off the scale, or a button under 48px.
 - All animations are disabled under `prefers-reduced-motion` (a Playwright test enforces this).
 
 ## Edge.js Templating Notes

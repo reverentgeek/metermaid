@@ -22,6 +22,7 @@ export function leveling(
 	peak: number,
 	target: number,
 	ceiling: number,
+	running = true,
 ) {
 	if (!Number.isFinite(target) || !Number.isFinite(ceiling))
 		return noAdvice("Enter a target and a peak limit.");
@@ -41,7 +42,7 @@ export function leveling(
 		return {
 			state: "target",
 			label: "On target",
-			text: "✓",
+			text: "", // the check icon stands in for a number
 			detail: "Keep the current level.",
 		};
 
@@ -67,7 +68,7 @@ export function leveling(
 		state: "adjust",
 		label,
 		text,
-		detail: "After adjusting, press Reset and repeat the passage.",
+		detail: `After adjusting, press ${running ? "Reset" : "Start"} and repeat the passage.`,
 	};
 }
 
@@ -80,10 +81,10 @@ export function peakWarning(
 	const notes: string[] = [];
 	if (peak > ceiling) notes.push(`${amount(peak - ceiling)} over peak limit`);
 	else if (peak === ceiling) notes.push("At peak limit");
-	if (peak > 0) notes.push(`${amount(peak)} above 0 dBTP · May distort`);
+	if (peak > 0) notes.push(`${amount(peak)} above 0 dBTP, may distort`);
 	if (latchedAt !== null && latchedAt !== ceiling)
 		notes.push(`Reached earlier peak limit (${latchedAt} dBTP)`);
-	return notes.join(" · ");
+	return notes.join(". ");
 }
 
 export function fmt(v: number, floor = LOUDNESS_FLOOR): string {

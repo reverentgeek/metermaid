@@ -65,7 +65,7 @@ export function createDevices({
 			const opt = document.createElement("option");
 			opt.textContent = "No input devices found";
 			opt.value = "";
-			opt.disabled = true;
+			opt.disabled = opt.selected = true;
 			deviceSelect.append(opt);
 			return;
 		}
@@ -144,7 +144,7 @@ export function createDevices({
 		channelSelect.options.length = rateSelect.options.length = 0;
 		sync();
 		if (!device) {
-			setStatus("No input devices found", "err");
+			setStatus("", "idle"); // the picker says so
 			changed();
 			return;
 		}
@@ -171,11 +171,12 @@ export function createDevices({
 			sync();
 			if (failed) hideError();
 			failed = false;
-			setStatus(notice || "stopped", notice ? "err" : "idle");
+			setStatus(notice, notice ? "err" : "idle");
 			changed();
 			return true;
 		} catch (error) {
-			if (request === revision) fail("Read device settings", error);
+			if (request === revision)
+				fail("Couldn’t read this input’s settings", error);
 		} finally {
 			if (request === revision) configuring = false;
 		}
@@ -195,7 +196,7 @@ export function createDevices({
 			fallback = fallback || (!!previous && previous !== deviceSelect.value);
 			await configure(
 				saved,
-				fallback ? "Input unavailable · using default" : "",
+				fallback ? "Saved input not found, using default" : "",
 			);
 		}
 		return ready && !!saved?.device && saved.device === deviceSelect.value;
@@ -208,7 +209,7 @@ export function createDevices({
 			restore = saved;
 			return await enumerate();
 		} catch (error) {
-			fail("List input devices", error);
+			fail("Couldn’t list inputs", error);
 			return false;
 		} finally {
 			sync();

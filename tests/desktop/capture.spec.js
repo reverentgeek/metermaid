@@ -75,7 +75,7 @@ test("reset waits for acknowledgement and rejects old frames", async ({
 	await page.evaluate(() =>
 		window.desktop.meter({ generation: 1, truePeakMaxDb: 1, droppedMs: 12 }),
 	);
-	await expect(page.locator("#clipFlag")).not.toHaveClass(/on/);
+	await expect(page.locator("#tpCard")).not.toHaveClass(/clipping/);
 	await expect(page.locator("#dropFlag")).toBeHidden();
 	await expect(page.locator("#integrated")).toHaveText("—");
 	await page.evaluate(() =>

@@ -4,6 +4,27 @@ All notable changes to MeterMaid are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-26
+
+### Added
+
+- A shared design system. `design/tokens.css` holds the colors, gaps, corners and text sizes that the app, the canvas drawing and the website use, and `docs/design-system.md` explains them. Tests fail on values outside the scales, wrong control heights and low contrast.
+- The advice says to connect an audio input when there is none, and the error banner links to the issue page.
+
+### Changed
+
+- Toolbar buttons, menus and number fields have one height and a visible outline, and nothing in the window is smaller than 11px.
+- The Target and Peak limit steppers are − and + buttons side by side.
+- **Set reference** and **Clear reference** are one button. The reference curve is light and dashed, and **Clear** for max hold appears only while max hold is on.
+- The pin turns light, not green, when the window is pinned. Reset is the only filled amber control.
+- Shorter labels and messages, without all caps. **Auto-start** is now **Start measuring on launch**, and the sample rate moved from the toolbar to a tooltip.
+- After Stop, the advice says to press Start, not Reset, and the status reads **Last take**.
+- The website is shorter, and its links, buttons and downloads are easier to see.
+
+### Removed
+
+- The one-time Reset hint and the LIMIT flag. The advice and the peak message already say the same.
+
 ## [0.9.0] - 2026-12-18
 
 ### Added

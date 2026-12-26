@@ -17,27 +17,27 @@ const tips: Record<string, [string, string, string]> = {
 		"After adjusting, press Reset and repeat the same passage. This keeps the old level out of the new reading.",
 	],
 	peak: [
-		"Peak level · True peak",
+		"Peak level (true peak)",
 		"A peak is a brief spike in level. The number holds a recent peak so you can read it. Max is the highest peak on any selected channel since Start or Reset.",
 		"dBTP measures peaks relative to the digital maximum of 0. If Max is above your peak limit, lower the level of the sound you’re measuring.",
 	],
 	note: [
-		"Right now · Momentary",
+		"Right now (momentary)",
 		"How loud the last 0.4 seconds sounded. The bar reacts quickly and the number holds briefly so you can read it.",
 		"Use this to spot sudden accents. To match overall loudness, compare the whole take readings.",
 	],
 	phrase: [
-		"Last 3 seconds · Short-term",
+		"Last 3 seconds (short-term)",
 		"The average loudness over the past three seconds. It follows a musical phrase more smoothly than the Right now meter.",
 		"Compare a quiet verse with a loud chorus. A reading of −18 LUFS sounds louder than −24 LUFS.",
 	],
 	take: [
-		"Whole take · Integrated",
+		"Whole take (integrated)",
 		"The overall loudness since Start or Reset, with very quiet passages filtered out. Compare this number with your target. For a fair comparison, measure the same passage at each setting.",
 		"Range (LRA) shows how much the loudness varies. A bigger range means more contrast between soft and loud parts. A change of 1 LU is about 1 dB.",
 	],
 	spectrum: [
-		"Spectrum · Tone balance",
+		"Spectrum",
 		"Bass is on the left, midrange in the middle and treble on the right. Taller bars mean more sound at that frequency.",
 		"Hover over the graph to see frequency in hertz (Hz) and level in dBFS, where 0 is the digital maximum. Compare the shape for tone and the whole take reading for volume.",
 	],
@@ -105,6 +105,9 @@ export function installHelp() {
 		}
 		group.addEventListener("pointerenter", (e) => {
 			if (pinned || e.pointerType === "touch" || current === tip) return;
+			// A tip closing under a still mouse also fires this. Don't let it
+			// replace help opened from the keyboard.
+			if (current && document.activeElement?.matches(".help-button")) return;
 			hide();
 			timer = window.setTimeout(() => show(), 350);
 		});

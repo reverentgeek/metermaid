@@ -1,32 +1,55 @@
 @import "tailwindcss";
+@import "../../../design/tokens.css";
 @source "..";
+
+/* The site uses the same colors, gaps, corners and text sizes as the app
+   (../design/tokens.css). Tailwind's own scales are switched off, so a class
+   such as text-3xl or bg-gray-900 makes no CSS and tests/design.spec.js
+   reports it. `reference` keeps Tailwind from writing these as variables. */
+@theme inline reference {
+	--color-*: initial;
+	--color-bg: var(--bg);
+	--color-plot: var(--plot);
+	--color-panel: var(--panel);
+	--color-control: var(--control);
+	--color-line: var(--line);
+	--color-edge: var(--edge);
+	--color-text: var(--text);
+	--color-soft: var(--soft);
+	--color-muted: var(--muted);
+	--color-green: var(--green);
+
+	--text-*: initial;
+	--text-caption: var(--size-caption);
+	--text-caption--line-height: 1.5;
+	--text-body: var(--size-body);
+	--text-body--line-height: 1.625;
+	--text-large: var(--size-large);
+	--text-large--line-height: 1.3;
+	--text-pair: var(--size-pair);
+	--text-pair--line-height: 1.2;
+	--text-title: var(--size-title);
+	--text-title--line-height: 1.1;
+	--text-page: var(--size-page);
+	--text-page--line-height: 1.05;
+
+	--radius-*: initial;
+	--radius-sm: var(--radius-sm);
+	--radius-md: var(--radius-md);
+	--radius-lg: var(--radius-lg);
+
+	--shadow-*: initial;
+}
 
 @theme {
 	--font-display: "Space Grotesk", sans-serif;
 	--font-body: "Inter", sans-serif;
 	--font-mono: "JetBrains Mono", ui-monospace, monospace;
-
-	/* Pulled directly from the MeterMaid app palette (src/styles.css) */
-	--color-ink-950: #0a0c10;
-	--color-ink-900: #0c0e13;
-	--color-ink-850: #141821;
-	--color-ink-800: #1b2030;
-	--color-ink-700: #262c3a;
-	--color-ink-600: #333a4b;
-	--color-ink-300: #8b93a7;
-	--color-ink-200: #b6bcca;
-	--color-ink-100: #e8ecf4;
-
-	--color-green-400: #54e08a;
-	--color-green-500: #2a9d8f;
-	--color-amber-400: #f2c14e;
-	--color-amber-500: #ffd24a;
-	--color-red-400: #ff5d5d;
 }
 
 :focus-visible {
-	outline: 2px solid var(--color-green-400);
-	outline-offset: 3px;
+	outline: 2px solid var(--blue);
+	outline-offset: 2px;
 }
 
 html {
@@ -34,52 +57,127 @@ html {
 }
 
 body {
-	line-height: 1.5;
+	font-size: var(--size-body);
+	line-height: 1.625;
+}
+
+/* In the components layer, so a utility such as `hidden` still wins. */
+@layer components {
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: var(--control-site);
+		padding: 0 var(--space-6);
+		border: 1px solid var(--edge);
+		border-radius: var(--radius-md);
+		color: var(--text);
+		font-family: var(--font-display);
+		font-weight: 600;
+		line-height: 1;
+		transition: background-color 0.15s;
+	}
+
+	.btn:hover {
+		background: var(--control);
+	}
+
+	.btn:active {
+		background: var(--panel);
+	}
+
+	/* The main thing to do next: one on the page. */
+	.btn-primary {
+		border-color: transparent;
+		background: var(--green);
+		color: var(--bg);
+	}
+
+	.btn-primary:hover {
+		background: var(--green-bright);
+	}
+
+	.btn-primary:active {
+		background: var(--green-low);
+	}
+
+	.download {
+		display: flex;
+		align-items: center;
+		min-height: var(--control-site);
+		padding: 0 var(--space-4);
+		border: 1px solid var(--edge);
+		border-radius: var(--radius-md);
+		background: var(--control);
+		color: var(--text);
+		font-weight: 600;
+		transition: background-color 0.15s;
+	}
+
+	.download:hover {
+		background: var(--line);
+	}
+
+	.link,
+	.whatsnew-body a {
+		color: var(--green);
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 2px;
+	}
+
+	.link:hover,
+	.whatsnew-body a:hover {
+		text-decoration-thickness: 2px;
+	}
+
+	.nav-link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: var(--control-site);
+		color: var(--soft);
+		font-size: var(--size-caption);
+		transition: color 0.15s;
+	}
+
+	.nav-link:hover,
+	.nav-link[aria-current] {
+		color: var(--text);
+	}
+
+	.nav-link[aria-current] {
+		box-shadow: inset 0 -2px var(--green);
+	}
+
+	.footer-link {
+		min-height: var(--control-app);
+	}
+
+	.key {
+		display: inline-block;
+		min-width: 24px;
+		padding: 0 var(--space-2);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-sm);
+		background: var(--control);
+		color: var(--text);
+		font-family: var(--font-mono);
+		font-size: var(--size-caption);
+		text-align: center;
+	}
 }
 
 .skip-link {
 	position: absolute;
-	left: 1rem;
-	top: 1rem;
+	left: var(--space-4);
+	top: var(--space-4);
 	z-index: 50;
-	padding: 0.75rem 1rem;
-	background: var(--color-green-400);
-	color: var(--color-ink-950);
-	font-family: var(--font-display);
-	font-weight: 600;
-	letter-spacing: 0.04em;
 	transform: translateY(-160%);
-	transition: transform 0.2s ease;
 }
 
 .skip-link:focus-visible {
 	transform: translateY(0);
-}
-
-/* ── Brand meter gradient (matches the app logo / spectrum) ── */
-.text-gradient-meter {
-	background: linear-gradient(180deg, var(--color-red-400) 0%, var(--color-amber-400) 50%, var(--color-green-400) 100%);
-	-webkit-background-clip: text;
-	background-clip: text;
-	color: transparent;
-}
-
-/* ── Animated spectrum backdrop ── */
-@keyframes bar-rise {
-	from {
-		transform: scaleY(0.05);
-		opacity: 0;
-	}
-	to {
-		transform: scaleY(1);
-		opacity: 1;
-	}
-}
-
-.spectrum-bar {
-	transform-box: fill-box;
-	transform-origin: bottom;
-	animation: bar-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes fade-up {
@@ -111,136 +209,39 @@ body {
 .delay-200 { animation-delay: 0.2s; }
 .delay-300 { animation-delay: 0.3s; }
 .delay-500 { animation-delay: 0.5s; }
-.delay-700 { animation-delay: 0.7s; }
-.delay-900 { animation-delay: 0.9s; }
-.delay-1100 { animation-delay: 1.1s; }
 
 /* ── "What's new" prose (HTML rendered from content/whatsnew.md markdown) ── */
 .whatsnew-body {
-	color: var(--color-ink-200);
-	line-height: 1.65;
+	color: var(--soft);
 }
 
-.whatsnew-body p {
-	margin-bottom: 0.75rem;
-}
-
-.whatsnew-body p:last-child {
-	margin-bottom: 0;
+.whatsnew-body p:not(:last-child) {
+	margin-bottom: var(--space-3);
 }
 
 .whatsnew-body ul {
-	display: flex;
-	flex-direction: column;
-	gap: 0.6rem;
+	display: grid;
+	gap: var(--space-2);
+	padding-left: var(--space-4);
+	list-style: disc;
 }
 
-.whatsnew-body li {
-	position: relative;
-	padding-left: 1.1rem;
-}
-
-.whatsnew-body li::before {
-	content: "";
-	position: absolute;
-	left: 0;
-	top: 0.6em;
-	width: 5px;
-	height: 5px;
-	border-radius: 9999px;
-	background: var(--color-green-400);
+.whatsnew-body li::marker {
+	color: var(--green);
 }
 
 .whatsnew-body strong {
-	color: var(--color-ink-100);
+	color: var(--text);
 	font-weight: 600;
 }
 
 .whatsnew-body code {
+	padding: 0 var(--space-1);
+	border-radius: var(--radius-sm);
+	background: var(--control);
+	color: var(--text);
 	font-family: var(--font-mono);
-	font-size: 0.85em;
-	color: var(--color-green-400);
-	background: rgba(38, 44, 58, 0.6);
-	padding: 0.05em 0.35em;
-	border-radius: 4px;
-}
-
-.whatsnew-body a {
-	color: var(--color-green-400);
-	text-decoration: underline;
-	text-underline-offset: 2px;
-}
-
-.whatsnew-body a:hover {
-	color: var(--color-green-500);
-}
-
-/* ── Subtle grid texture overlay ── */
-.grid-overlay::before {
-	content: "";
-	position: absolute;
-	inset: 0;
-	opacity: 0.4;
-	background-image:
-		linear-gradient(to right, rgba(38, 44, 58, 0.35) 1px, transparent 1px),
-		linear-gradient(to bottom, rgba(38, 44, 58, 0.35) 1px, transparent 1px);
-	background-size: 48px 48px;
-	mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
-	pointer-events: none;
-	z-index: 0;
-}
-
-/* ── Feature card ── */
-.feature-card {
-	position: relative;
-	transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-}
-.feature-card::before {
-	content: "";
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 3px;
-	height: 0;
-	background: var(--color-green-400);
-	transition: height 0.3s ease;
-}
-.feature-card:hover {
-	transform: translateY(-4px);
-	border-color: var(--color-ink-600);
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-}
-.feature-card:hover::before,
-.feature-card:focus-within::before {
-	height: 100%;
-}
-
-/* ── Download card ── */
-.download-card {
-	transition: transform 0.25s ease, border-color 0.25s ease;
-}
-.download-card:hover {
-	transform: translateY(-3px);
-	border-color: var(--color-green-500);
-}
-
-/* ── Primary button shimmer underline ── */
-.link-underline {
-	position: relative;
-}
-.link-underline::after {
-	content: "";
-	position: absolute;
-	bottom: -2px;
-	left: 0;
-	width: 0;
-	height: 2px;
-	background: var(--color-green-400);
-	transition: width 0.3s ease;
-}
-.link-underline:hover::after,
-.link-underline:focus-visible::after {
-	width: 100%;
+	font-size: var(--size-caption);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -258,15 +259,9 @@ body {
 	}
 
 	.animate-fade-up,
-	.animate-fade-in,
-	.spectrum-bar {
+	.animate-fade-in {
 		opacity: 1;
 		transform: none;
 		animation: none !important;
-	}
-
-	.feature-card:hover,
-	.download-card:hover {
-		transform: none;
 	}
 }
