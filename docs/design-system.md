@@ -1,6 +1,6 @@
 # Design system
 
-MeterMaid is a loudness meter for musicians. People glance at it with a guitar in their hands, so the numbers are large, the screen is dark, and color says whether to act.
+MeterMaid is a loudness meter for musicians. People glance at it while they play or sing, so the numbers are large, the screen is dark, and color says whether to act.
 
 This system covers the desktop app and getmetermaid.com. The values are in [`design/tokens.css`](../design/tokens.css), which both read. The app's components are in [`src/styles.css`](../src/styles.css), and the website's are in [`site/src/css/styles.css`](../site/src/css/styles.css).
 
