@@ -128,7 +128,8 @@ jobs:
             librsvg2-dev \
             patchelf \
             libgtk-3-dev \
-            libasound2-dev
+            libasound2-dev \
+            ffmpeg
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -230,6 +231,13 @@ jobs:
       - name: Test
         if: matrix.checks != 'lint'
         run: cargo test
+        working-directory: src-tauri
+
+      # Compares our integrated loudness with ffmpeg's. The test is ignored by
+      # default because it needs ffmpeg, and fails if ffmpeg is missing.
+      - name: ffmpeg loudness cross-check
+        if: runner.os == 'Linux'
+        run: cargo test -p metermaid-dsp ebur128_matches_ffmpeg -- --ignored --nocapture
         working-directory: src-tauri
 
   audit:

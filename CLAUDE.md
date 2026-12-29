@@ -11,7 +11,7 @@ Standard invocations are in `package.json` scripts. The non-obvious ones:
 ```sh
 pnpm install              # also installs the git pre-commit hook via core.hooksPath
 pnpm tauri dev            # HMR applies UI edits live
-cargo test ebur128_matches_ffmpeg -- --ignored --nocapture   # optional ffmpeg cross-check (needs ffmpeg)
+cargo test ebur128_matches_ffmpeg -- --ignored --nocapture   # ffmpeg cross-check (needs ffmpeg; the Linux CI job runs it)
 pnpm screenshots          # rebuild the website + README screenshots and social card (scripts/screenshots/)
 ```
 

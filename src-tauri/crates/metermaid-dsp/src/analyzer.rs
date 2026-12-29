@@ -547,11 +547,12 @@ mod tests {
         assert_eq!(mono_a.metrics().true_peak_ch_db.len(), 1);
     }
 
-    // --- Optional ffmpeg cross-check (manual) -------------------------------
+    // --- ffmpeg cross-check --------------------------------------------------
     //
     // Validates our integrated LUFS against ffmpeg's `ebur128` filter on the
-    // same signal. Ignored by default (requires ffmpeg + writes a temp WAV);
-    // run with: `cargo test ebur128_matches_ffmpeg -- --ignored --nocapture`.
+    // same signal. Ignored by default (requires ffmpeg + writes a temp WAV), and
+    // fails if ffmpeg is missing. The Linux CI job runs it; run it yourself with:
+    // `cargo test ebur128_matches_ffmpeg -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn ebur128_matches_ffmpeg() {
@@ -589,18 +590,12 @@ mod tests {
             .and_then(|mut f| f.write_all(&bytes))
             .expect("write wav");
 
-        let out = match Proc::new("ffmpeg")
+        let out = Proc::new("ffmpeg")
             .args(["-hide_banner", "-nostats", "-i"])
             .arg(&path)
             .args(["-af", "ebur128", "-f", "null", "-"])
             .output()
-        {
-            Ok(o) => o,
-            Err(_) => {
-                eprintln!("ffmpeg not found — skipping cross-check");
-                return;
-            }
-        };
+            .expect("run ffmpeg (is it installed and on PATH?)");
         let stderr = String::from_utf8_lossy(&out.stderr);
         // The summary block ends with a line like "    I:  -9.7 LUFS".
         let ff = stderr
@@ -615,8 +610,9 @@ mod tests {
             .expect("parse ffmpeg integrated LUFS");
 
         eprintln!("ours={ours:.2} LUFS, ffmpeg={ff:.2} LUFS");
+        // ffmpeg prints one decimal place, so rounding alone accounts for 0.05 LU.
         assert!(
-            (ours - ff).abs() < 1.0,
+            (ours - ff).abs() < 0.1,
             "integrated LUFS disagrees with ffmpeg: ours={ours}, ffmpeg={ff}"
         );
     }
