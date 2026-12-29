@@ -10,8 +10,8 @@
       ## <version> <YYYY-MM-DD>
 
   followed by a short paragraph and/or a few plain bullets. No jargon, no
-  dependency or build detail, and no em-dashes. If a release is purely
-  under-the-hood maintenance, leave it out entirely.
+  dependency or build detail, and no em-dashes. Every release gets an entry: for
+  under-the-hood maintenance, say that nothing changes in how the app works.
 -->
 
 # What's new

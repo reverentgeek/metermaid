@@ -4,13 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Marketing / landing site for **MeterMaid** (<https://getmetermaid.com>) — a cross-platform desktop LUFS / loudness meter. Single-page site: hero, screenshot, features, download, and feedback sections.
+Marketing / landing site for **MeterMaid** (<https://getmetermaid.com>) — a cross-platform desktop LUFS / loudness meter. Two pages: the home page (`src/index.edge`) and `/updates/` (`src/updates.edge`), which lists the release summaries.
 
 This `site/` directory lives **inside the metermaid app repo as a monorepo**. The app (Tauri/Rust + TS) is at the repo root; the website is self-contained here with its own `package.json`, lockfile, and `pnpm-workspace.yaml` (the workspace file isolates the site so pnpm doesn't merge it with the app's root workspace). The version and download links are **not hardcoded** — they're fetched from the GitHub Releases API at build time (see `src/_data/release.js`), so a new app release updates the site on its next build.
 
 ## Build gotchas
 
-- **The generator is [SiteSquatch](https://sitesquatch.dev/) (`ssqch`)**, configured in `ssqch.config.js` and pinned to an exact version in `package.json`. `ssqch docs <topic>` answers questions about it offline, for the installed version. The site moved from Eleventy with byte-identical output.
+- **The generator is [SiteSquatch](https://sitesquatch.dev/) (`ssqch`)**, configured in `ssqch.config.js` and pinned to an exact version in `package.json`. `ssqch docs <topic>` answers questions about it offline, for the installed version.
 - **Templating is Edge.js** (ssqch renders `.edge` with edge.js itself), **not Nunjucks or Liquid**. `updates.edge` and the home-page teaser use `@each`/`@if`, and `{{{ item }}}` outputs pre-rendered (trusted) bullet HTML unescaped. One difference from plain edge.js: an undefined value prints nothing, not `undefined`.
 - **Tailwind v4 runs as the standalone CLI**, not the PostCSS plugin, and scans the templates via `@source ".."` (i.e. `src/`) in `src/css/styles.css`. ssqch runs it: `pnpm run build` runs it once as a `beforeBuild` hook, and `pnpm run dev` (`ssqch serve`) keeps `tailwindcss --watch` running beside the server (`serve.run`). There's no separate CSS script; keep classes in the templates or data files under `src/` so Tailwind sees them.
 - **pnpm's release-age gate:** `ssqch` is in `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` so a same-day ssqch release can install.
@@ -38,9 +38,9 @@ The Playwright suite asserts every download link still resolves to a `…/releas
 `src/_data/whatsnew.js` — build-time parse of the curated release summaries, available as `whatsnew.*`:
 
 - Reads **`site/content/whatsnew.md`** (resolved via `import.meta.url`) into `whatsnew.releases` (each `{ version, date, html }`, newest first) plus `whatsnew.featured` (the newest, for the home-page teaser). Each release is a `## <version> <YYYY-MM-DD>` heading followed by a short markdown body, rendered to HTML with `markdown-it`.
-- **The audience is musicians, not developers.** `content/whatsnew.md` is hand-written plain-English copy — deliberately *not* the repo's `CHANGELOG.md`, which is the developer record and stays on GitHub. Don't wire the site to `CHANGELOG.md`: its entries name internal libraries (cpal, ebur128), build/licensing details, etc. that the target audience doesn't care about. Purely under-the-hood releases are simply omitted from `whatsnew.md`.
+- **The audience is musicians, not developers.** `content/whatsnew.md` is hand-written plain-English copy — deliberately *not* the repo's `CHANGELOG.md`, which is the developer record and stays on GitHub. Don't wire the site to `CHANGELOG.md`: its entries name internal libraries (cpal, ebur128), build/licensing details, etc. that the target audience doesn't care about.
 - Auto-updates per release with no API call: add an entry to `content/whatsnew.md`, and the page refreshes on the next site rebuild (the version-bump PR merge to `main`, or the release-published deploy hook). Write it without em-dashes to keep the site consistent.
-- **At release time, add a short plain-English entry** (`## <version> <YYYY-MM-DD>` plus a sentence or a few bullets) to `content/whatsnew.md`. Omit purely under-the-hood releases.
+- **At release time, add a short plain-English entry** (`## <version> <YYYY-MM-DD>` plus a sentence or a few bullets) to `content/whatsnew.md`. Do this for every release: a dependency-only one gets a sentence or two saying it keeps the app current and changes nothing in use.
 
 ## Design System
 
