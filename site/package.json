@@ -20,10 +20,10 @@
 	"type": "module",
 	"packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0",
 	"devDependencies": {
-		"@playwright/test": "^1.66.0",
+		"@playwright/test": "^1.66.1",
 		"@tailwindcss/cli": "^4.3.5",
-		"markdown-it": "^15.1.0",
-		"ssqch": "0.19.0",
+		"markdown-it": "^15.2.2",
+		"ssqch": "0.23.2",
 		"tailwindcss": "^4.3.5"
 	}
 }
