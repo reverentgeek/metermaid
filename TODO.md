@@ -6,7 +6,6 @@ Open work for the MeterMaid app, roughly in order of value. Finished work is in 
 
 - [ ] **Test on real hardware.** The automated checks use simulated devices, so they can't show how native drivers and windows behave. Work through the [native matrix](docs/implementation-plan.md#b3-finish-accessibility-performance-and-release-checks) and the [Always on Top checks](docs/feature-proposals.md#always-on-top), and record the OS, device, sample rate and anything left untested.
 - [ ] **Windows code signing.** Builds are unsigned, so SmartScreen warns on first run. Configure `bundle.windows.signCommand` for Azure Artifact Signing (formerly Trusted Signing) and add the matching secrets.
-- [ ] **Run the ffmpeg cross-check in CI.** `ebur128_matches_ffmpeg` exists in `metermaid-dsp` but is `#[ignore]`d. Install ffmpeg on a CI leg and run `cargo test ebur128_matches_ffmpeg -- --ignored`. The test passes without checking anything when ffmpeg is missing, so make the CI step fail in that case. It allows a difference of up to 1 LU; see whether that can be tighter.
 
 ## Features
 
