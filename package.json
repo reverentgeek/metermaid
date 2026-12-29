@@ -19,6 +19,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "test:ui": "playwright test",
+    "test:release": "node --test scripts/release-notes.test.mjs",
     "screenshots": "pnpm build && playwright test -c scripts/screenshots/playwright.config.js",
     "preview": "vite preview",
     "tauri": "tauri",

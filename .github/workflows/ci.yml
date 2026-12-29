@@ -29,7 +29,8 @@ jobs:
   # OR-of-globs (a leading '**' always wins over a later '!negation'), so we
   # walk the changed-file list directly. Site files = site/** plus the
   # site-owned root files (netlify.toml and the site-deploy workflow). design/
-  # holds the colors and sizes both use, so a change there runs both.
+  # holds the colors and sizes both use, and scripts/release-assets.mjs the
+  # installer names both use, so a change to either runs both.
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -74,6 +75,8 @@ jobs:
               site/*|netlify.toml|.github/workflows/site-deploy.yml) site=true ;;
               # The app and the website share these design tokens.
               design/*) app=true; site=true ;;
+              # The release workflow and the website share this asset list.
+              scripts/release-assets.mjs) app=true; site=true ;;
               # Documentation needs neither the Rust matrix nor the site build,
               # so a root README/CHANGELOG/CLAUDE/LICENSE or docs/ edit (even when
               # bundled into a website PR) does not spin up build-and-test.
@@ -203,6 +206,10 @@ jobs:
 
       - name: Build frontend
         run: pnpm build
+
+      - name: Release notes tests
+        if: runner.os == 'Linux'
+        run: pnpm test:release
 
       - name: Desktop UI regression tests
         if: runner.os == 'Linux'
