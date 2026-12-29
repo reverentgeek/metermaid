@@ -18,7 +18,7 @@ These must stay in lockstep:
 - `src-tauri/Cargo.toml`
 - the `metermaid` entry in `src-tauri/Cargo.lock`
 
-Add a dated `## [x.y.z]` section to `CHANGELOG.md`, and — if the release has anything user-facing — a plain-English entry to [`site/content/whatsnew.md`](../../../site/content/whatsnew.md) for the website. This is normally done in the feature PR, not at tag time.
+Add a dated `## [x.y.z]` section to `CHANGELOG.md`, and a plain-English entry to [`site/content/whatsnew.md`](../../../site/content/whatsnew.md) for the website (every release gets one, dependency-only releases included). This is normally done in the feature PR, not at tag time.
 
 Verify the lockfile still matches after bumping `Cargo.toml`:
 
@@ -53,7 +53,7 @@ gh release view v0.2.0 --json isDraft,assets --jq '{isDraft, count:(.assets|leng
 ```
 
 - `latest.json` is what the in-app updater polls. If it's missing, self-update is silently broken — check the `TAURI_SIGNING_PRIVATE_KEY` secret is set.
-- All matrix jobs upload to the single draft `create-release` makes up front (`releaseId`). This replaced letting each job create-or-find its own, which raced into duplicate drafts with assets split across them.
+- All matrix jobs upload to the single draft `create-release` makes up front (`releaseId`). Keep it that way: jobs that create or find their own release race into duplicate drafts with assets split across them.
 - For macOS, the build log should show `Notarizing ... status Accepted` for both legs. It does **not** log a "Stapling" line — `tauri-action` doesn't emit one, so its absence is normal and not worth investigating.
 
 ## 5. Write the release notes
@@ -90,6 +90,12 @@ gh release edit v0.2.0 --draft=false --latest
 
 `gh release view --json` has no `isLatest` field — verify with `isDraft`/`publishedAt` instead.
 
-Publishing does two things at once: existing installs start getting the in-app update prompt, and the `release: published` hook fires the `Deploy website` workflow, rebuilding [`site/`](../../../site) so the version badge and download links pick up the new release automatically. Nothing else to do for the site.
+Publishing does two things at once: existing installs start getting the in-app update prompt, and the `release: published` hook fires the `Deploy website` workflow, rebuilding [`site/`](../../../site) so the version badge and download links pick up the new release automatically. That build can run before the releases API catches up and keep the previous version's links, so once it finishes, check that the live site shows only the new version:
+
+```sh
+curl -s https://getmetermaid.com/ | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | sort | uniq -c
+```
+
+If the old version still appears in the download links, redeploy with `gh workflow run site-deploy.yml --ref main` and check again.
 
 Because publishing prompts every existing user, it's worth a beat of judgment for releases with nothing user-facing — parking the draft until the next real change is a legitimate option.
