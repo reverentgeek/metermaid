@@ -1,8 +1,10 @@
 # MeterMaid fixes and UI improvements
 
-This plan covers the desktop review of v0.8.0 (`c0757e8`). The first priority is making sure the meter describes the right audio from the right take. The second is making the leveling decision clear, including when the target would push a peak past the ceiling.
+This plan is complete apart from the native hardware checks, which are tracked in [TODO.md](../TODO.md). It shipped in 0.9.0. Some labels have changed since.
 
-The milestones below are proposed work groups. Release numbers and dates are open. [Always on Top](feature-proposals.md#always-on-top) is included in this release. The other feature proposals remain separate.
+It covers the desktop review of v0.8.0 (`c0757e8`). The first priority is making sure the meter describes the right audio from the right take. The second is making the leveling decision clear, including when the target would push a peak past the ceiling.
+
+[Always on Top](feature-proposals.md#always-on-top) shipped in the same release. The other feature proposals remain separate.
 
 ## Implementation status
 
@@ -138,7 +140,7 @@ cargo test ebur128_matches_ffmpeg -- --ignored --nocapture
 
 The UI command is added in A1. The last check requires FFmpeg.
 
-- [ ] Verify the native matrix with actual audio interfaces and desktop webviews before release.
+- [ ] Verify the native matrix with actual audio interfaces and desktop webviews, tracked in [TODO.md](../TODO.md).
 
 | Native environment | Verify before release |
 | --- | --- |

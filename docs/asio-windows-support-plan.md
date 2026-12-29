@@ -1,5 +1,7 @@
 # ASIO support on Windows — implementation plan
 
+> **Complete.** This shipped in 0.4.0 and is kept as a record. Versions, line numbers and file names below are from June 2026. For how it works now, see the ASIO sections of the [README](../README.md#asio-multichannel-capture-windows-x64) and [CLAUDE.md](../CLAUDE.md). The one open question, how the app should present the sample rate for ASIO devices, is in [TODO.md](../TODO.md).
+
 ## Problem
 
 On Windows, multichannel audio interfaces (e.g. the Line 6 Helix Stadium XL) expose only a single channel to MeterMaid: the channel picker lists just "Ch 1 (mono)". On macOS the same device correctly offers Ch 1–2 (stereo) through Ch 8.
