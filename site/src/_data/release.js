@@ -1,7 +1,7 @@
 /**
  * Build-time lookup of the latest MeterMaid release.
  *
- * Runs once per Eleventy build. It asks the GitHub Releases API for the latest
+ * Runs once per site build. It asks the GitHub Releases API for the latest
  * *published* release and derives the version and per-platform download URLs
  * from the actual uploaded assets, so the site's version badge and download
  * buttons update automatically every time the site is rebuilt (e.g. when the
@@ -12,30 +12,17 @@
  * Set GITHUB_TOKEN in the build environment to raise the rate limit.
  */
 
-const REPO = "reverentgeek/metermaid";
+import { ASSETS, assetUrl, REPO } from "../../../scripts/release-assets.mjs";
+
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
 
 // Bump this only as a safety net for offline/rate-limited builds; normal builds
 // ignore it entirely and use whatever the API reports as latest.
 const FALLBACK_VERSION = "0.4.0";
 
-const assetUrl = ( tag, name ) =>
-	`https://github.com/${REPO}/releases/download/${tag}/${name}`;
-
-// Map a friendly key to the asset name pattern (from the release workflow) plus
-// a constructed-URL fallback name, in case that specific asset is ever missing.
-const ASSET_MAP = {
-	macArm: { re: /aarch64\.dmg$/,        name: ( v ) => `MeterMaid_${v}_aarch64.dmg` },
-	macX64: { re: /_x64\.dmg$/,           name: ( v ) => `MeterMaid_${v}_x64.dmg` },
-	winX64: { re: /_x64-setup\.exe$/,     name: ( v ) => `MeterMaid_${v}_x64-setup.exe` },
-	winArm: { re: /_arm64-setup\.exe$/,   name: ( v ) => `MeterMaid_${v}_arm64-setup.exe` },
-	linX64: { re: /_amd64\.AppImage$/,    name: ( v ) => `MeterMaid_${v}_amd64.AppImage` },
-	linArm: { re: /_aarch64\.AppImage$/,  name: ( v ) => `MeterMaid_${v}_aarch64.AppImage` },
-};
-
 function buildDownloads( version, tag, assets ) {
 	const downloads = {};
-	for ( const [ key, { re, name } ] of Object.entries( ASSET_MAP ) ) {
+	for ( const [ key, { re, name } ] of Object.entries( ASSETS ) ) {
 		const hit = assets.find( ( a ) => re.test( a.name ) );
 		downloads[ key ] = hit ? hit.browser_download_url : assetUrl( tag, name( version ) );
 	}

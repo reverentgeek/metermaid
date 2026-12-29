@@ -44,7 +44,7 @@ gh run watch <run-id> --exit-status
 
 ## 4. Verify before publishing
 
-Confirm the `create-release` job plus all 6 build-matrix jobs succeeded, and that assets are complete.
+Confirm `create-release`, all 6 build-matrix jobs and `download-table` succeeded, and that assets are complete.
 
 Base installers (14): macOS `.dmg`×2 + `.app.tar.gz`×2, Windows `-setup.exe`×2 + `.msi`×2, Linux `.AppImage`×2 + `.deb`×2 + `.rpm`×2. With `bundle.createUpdaterArtifacts` on, Tauri emits a detached `.sig` for **every** bundle except the `.dmg` (×12), plus one `latest.json` — so expect **27 assets** total.
 
@@ -58,11 +58,11 @@ gh release view v0.2.0 --json isDraft,assets --jq '{isDraft, count:(.assets|leng
 
 ## 5. Write the release notes
 
-The auto-generated body has no download table. **Always** add a per-OS Download table plus a What's Changed section — this is a standing preference, not a question to ask.
+The workflow's `download-table` job starts the draft's notes with the per-OS Download table and the signing and GPLv3 lines, built from the uploaded files. If that job failed, an installer is missing or was uploaded twice: its log names the file. Fix that before going on.
 
-Match the previous release's format: `gh release view <prev-tag> --json body`.
+**Always** add a What's Changed section below it, in the previous release's format (`gh release view <prev-tag> --json body`). This is a standing preference, not a question to ask.
 
-Write the notes to a **`.txt`** file, not `.md`, so the repo's markdownlint hook doesn't flag release-notes-only conventions (leading `## Download`, bare Full Changelog URL). Then:
+Start from the draft's own notes (`gh release view v0.2.0 --json body --jq .body`) and write the result to a **`.txt`** file, not `.md`, so the repo's markdownlint hook doesn't flag release-notes-only conventions (leading `## Download`, bare Full Changelog URL). Then:
 
 ```sh
 gh release edit v0.2.0 --notes-file <file>
@@ -72,15 +72,15 @@ Setting notes does not publish the draft.
 
 ### Asset name patterns
 
-Links are built under `https://github.com/reverentgeek/metermaid/releases/download/v<ver>/`:
+The names live in [`scripts/release-assets.mjs`](../../../scripts/release-assets.mjs), which the table and the website both read. Change them there if the bundler's names change. Links are built under `https://github.com/reverentgeek/metermaid/releases/download/v<ver>/`:
 
 - macOS: `MeterMaid_<ver>_aarch64.dmg` (Apple Silicon), `MeterMaid_<ver>_x64.dmg` (Intel)
 - Windows: `MeterMaid_<ver>_x64-setup.exe` / `MeterMaid_<ver>_arm64-setup.exe`, `MeterMaid_<ver>_x64_en-US.msi` / `MeterMaid_<ver>_arm64_en-US.msi`
 - Linux: `MeterMaid_<ver>_amd64.AppImage` / `MeterMaid_<ver>_aarch64.AppImage`, `MeterMaid_<ver>_amd64.deb` / `MeterMaid_<ver>_arm64.deb`, `MeterMaid-<ver>-1.x86_64.rpm` / `MeterMaid-<ver>-1.aarch64.rpm` (note: rpm uses `-` separators and a `-1` release component)
 
-Follow the table with the signing caveat line, then a What's Changed summary drawn from `CHANGELOG.md`, ending with `**Full Changelog**: https://github.com/reverentgeek/metermaid/compare/v<prev>...v<ver>`.
+What's Changed is a summary drawn from `CHANGELOG.md`, ending with `**Full Changelog**: https://github.com/reverentgeek/metermaid/compare/v<prev>...v<ver>`.
 
-Cross-check every link in the table against the real asset names before publishing — a typo ships a dead download button.
+The signing line is in `scripts/release-notes.mjs`; update it there when Windows builds are signed.
 
 ## 6. Publish
 

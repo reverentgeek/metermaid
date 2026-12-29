@@ -238,3 +238,35 @@ jobs:
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
           args: ${{ matrix.args }}
+
+  # Start the draft's notes with the download table, built from the files that
+  # were uploaded. Fails if an installer is missing or was uploaded twice.
+  # Notes that already have a Download section are left alone, so running this
+  # again can't overwrite edits.
+  download-table:
+    needs: [create-release, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # read the draft release and edit its notes
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Add the download table to the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE: repos/${{ github.repository }}/releases/${{ needs.create-release.outputs.release_id }}
+        run: |
+          gh api "$RELEASE" > "$RUNNER_TEMP/release.json"
+          node scripts/release-notes.mjs < "$RUNNER_TEMP/release.json" > "$RUNNER_TEMP/notes.txt"
+          if jq -e '(.body // "") | contains("## Download")' "$RUNNER_TEMP/release.json" > /dev/null; then
+            echo "The notes already have a Download section, so they were left alone."
+            exit 0
+          fi
+          jq -r '.body // "" | if . == "" then empty else "\n" + . end' "$RUNNER_TEMP/release.json" >> "$RUNNER_TEMP/notes.txt"
+          gh api --method PATCH "$RELEASE" -F body=@"$RUNNER_TEMP/notes.txt" --silent

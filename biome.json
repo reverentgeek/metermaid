@@ -12,6 +12,7 @@
 			"playwright.config.js",
 			"tests/desktop/**/*.js",
 			"scripts/macos-icon.mjs",
+			"scripts/release-*.mjs",
 			"scripts/screenshots/*.js"
 		]
 	},

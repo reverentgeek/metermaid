@@ -29,9 +29,9 @@ Two global data files feed the templates. Keep version/URL facts here, never har
 
 `src/_data/release.js` — async build-time lookup, available as `release.*`:
 
-- Calls the GitHub Releases API for the **latest published release**, then derives `release.version`, `release.tag`, `release.htmlUrl`, and `release.downloads.{macArm,macX64,winX64,winArm,linX64,linArm}` (exact `browser_download_url`s from the API). The version in the Download heading, the 6 download buttons, and the JSON-LD all read from this — so they refresh automatically on every build.
+- Calls the GitHub Releases API for the **latest published release**, then derives `release.version`, `release.tag`, `release.htmlUrl`, and `release.downloads.*` (exact `browser_download_url`s from the API; the buttons use `macArm`, `macX64`, `winX64`, `winArm`, `linX64` and `linArm`). The version in the Download heading, the 6 download buttons, and the JSON-LD all read from this — so they refresh automatically on every build.
 - On API failure (offline, or the unauthenticated 60/hr rate limit) it logs a warning and falls back to a pinned `FALLBACK_VERSION` so the build never breaks. Set `GITHUB_TOKEN` in the build env to raise the limit. Bump `FALLBACK_VERSION` only as a safety net; normal builds ignore it.
-- Asset matching uses the names the metermaid release workflow uploads (macOS `…_aarch64.dmg` / `…_x64.dmg`; Windows `…_x64-setup.exe` / `…_arm64-setup.exe`; Linux `…_amd64.AppImage` / `…_aarch64.AppImage`). The `.msi`, `.deb`, and `.rpm` formats are reached via the "release page on GitHub" link → `release.htmlUrl`. If those asset-name patterns ever change in the app's release workflow, update `ASSET_MAP` here to match.
+- Asset matching uses the shared list in `../scripts/release-assets.mjs`, which the release notes also use (macOS `…_aarch64.dmg` / `…_x64.dmg`; Windows `…_x64-setup.exe` / `…_arm64-setup.exe`; Linux `…_amd64.AppImage` / `…_aarch64.AppImage`). The `.msi`, `.deb`, and `.rpm` formats are reached via the "release page on GitHub" link → `release.htmlUrl`. If the asset names ever change, update that file.
 
 The Playwright suite asserts every download link still resolves to a `…/releases/download/vX.Y.Z/…` URL, so a broken fetch or renamed asset fails the build.
 

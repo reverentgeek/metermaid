@@ -39,7 +39,7 @@ git push origin v0.7.0-1
 
 ## 3. Watch and verify
 
-Identical to the `release` skill, steps 3 and 4: `create-release` plus all 6 matrix jobs green, **27 assets**, `latest.json` present.
+Identical to the `release` skill, steps 3 and 4: `create-release`, all 6 matrix jobs and `download-table` green, **27 assets**, `latest.json` present.
 
 ```sh
 gh run list --workflow=release.yml --limit 3
@@ -47,18 +47,16 @@ gh run watch <run-id> --exit-status
 gh release view v0.7.0-1 --json isDraft,isPrerelease,assets --jq '{isDraft, isPrerelease, count:(.assets|length), assets:[.assets[].name]}'
 ```
 
-Asset names carry the full version, so the patterns from the `release` skill hold with `<ver>` = `0.7.0-1` (for example `MeterMaid_0.7.0-1_aarch64.dmg`). The rpm and msi names are the ones most likely to deviate with a prerelease version, so build the download table from the real asset list, not from the pattern.
+Asset names carry the full version, so the patterns from the `release` skill hold with `<ver>` = `0.7.0-1` (for example `MeterMaid_0.7.0-1_aarch64.dmg`).
 
 ## 4. Write the beta notes
 
-Write to a `.txt` file in the scratchpad, then `gh release edit <tag> --title "MeterMaid x.y.z beta N" --notes-file <file>`. Structure:
+Start from the draft's own notes, which already have the download table. Write to a `.txt` file in the scratchpad, then `gh release edit <tag> --title "MeterMaid x.y.z beta N" --notes-file <file>`. Structure:
 
 1. A short "this is a beta" callout: what it is for, that stable users are not auto-updated to it, that beta installs will update to the final release automatically, and where to send feedback (the GitHub discussion or issue that prompted the work, else Issues).
-2. The standard `## Download` table and the signing and GPLv3 caveat lines, copied in format from the previous release (`gh release view <prev-tag> --json body`).
+2. The standard `## Download` table and the signing and GPLv3 caveat lines, as the workflow wrote them.
 3. `## What's new to try`, drawn from the branch's commits (`git log main..HEAD`) since there is no changelog section yet. Written for musicians: what changed and what to poke at. Call out changed defaults and anything that moved.
 4. `**Full Changelog**: https://github.com/reverentgeek/metermaid/compare/v<prev-stable>...v<beta-tag>`
-
-Cross-check every table link against the real asset names.
 
 ## 5. Publish as a prerelease
 
