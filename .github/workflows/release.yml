@@ -269,4 +269,22 @@ jobs:
             exit 0
           fi
           jq -r '.body // "" | if . == "" then empty else "\n" + . end' "$RUNNER_TEMP/release.json" >> "$RUNNER_TEMP/notes.txt"
-          gh api --method PATCH "$RELEASE" -F body=@"$RUNNER_TEMP/notes.txt" --silent
+          # Send the tag too: 0.10.1's draft lost its tag name around this edit.
+          gh api --method PATCH "$RELEASE" -f tag_name="$GITHUB_REF_NAME" -F body=@"$RUNNER_TEMP/notes.txt" --silent
+
+      # Runs even if the table failed, so one run reports both problems.
+      - name: Check that the updater covers every platform
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASES: repos/${{ github.repository }}/releases
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+        run: |
+          gh api "$RELEASES/$RELEASE_ID" > "$RUNNER_TEMP/release.json"
+          id=$(jq -r '.assets[] | select(.name == "latest.json") | .id' "$RUNNER_TEMP/release.json")
+          if [ -z "$id" ]; then
+            echo "::error::latest.json was not uploaded, so no install would update."
+            exit 1
+          fi
+          gh api -H "Accept: application/octet-stream" "$RELEASES/assets/$id" > "$RUNNER_TEMP/latest.json"
+          node scripts/check-updater.mjs "$GITHUB_REF_NAME" "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/latest.json"
