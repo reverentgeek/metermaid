@@ -39,7 +39,7 @@ git push origin v0.7.0-1
 
 ## 3. Watch and verify
 
-Identical to the `release` skill, steps 3 and 4: `create-release`, all 6 matrix jobs and `download-table` green, **27 assets**, `latest.json` present.
+Identical to the `release` skill, steps 3 and 4: `create-release`, all 6 matrix jobs, `download-table` and `updater-manifest` green, **27 assets**, `latest.json` present.
 
 ```sh
 gh run list --workflow=release.yml --limit 3

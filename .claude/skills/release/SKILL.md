@@ -44,7 +44,7 @@ gh run watch <run-id> --exit-status
 
 ## 4. Verify before publishing
 
-Confirm `create-release`, all 6 build-matrix jobs and `download-table` succeeded, and that assets are complete.
+Confirm `create-release`, all 6 build-matrix jobs, `download-table` and `updater-manifest` succeeded, and that assets are complete.
 
 Base installers (14): macOS `.dmg`×2 + `.app.tar.gz`×2, Windows `-setup.exe`×2 + `.msi`×2, Linux `.AppImage`×2 + `.deb`×2 + `.rpm`×2. With `bundle.createUpdaterArtifacts` on, Tauri emits a detached `.sig` for **every** bundle except the `.dmg` (×12), plus one `latest.json` — so expect **27 assets** total.
 
@@ -52,7 +52,7 @@ Base installers (14): macOS `.dmg`×2 + `.app.tar.gz`×2, Windows `-setup.exe`×
 gh release view v0.2.0 --json isDraft,assets --jq '{isDraft, count:(.assets|length), assets:[.assets[].name]}'
 ```
 
-- `latest.json` is what the in-app updater polls. If it's missing, self-update is silently broken — check the `TAURI_SIGNING_PRIVATE_KEY` secret is set. The last step of `download-table` fails if it lacks any of its 18 entries: the build jobs merge into one file and can lose each other's entries, as in 0.10.1. Don't publish until it is complete. The installers and `.sig` files are fine in that case, so rebuild `latest.json` from them (each entry is the `.sig` contents plus the asset's API URL) and replace it on the draft. Check it with `node scripts/check-updater.mjs <tag> release.json latest.json`.
+- `latest.json` is what the in-app updater polls. The `updater-manifest` job writes it after every build has finished, and fails if any of the 18 platform entries has no file or no signature. Don't publish if that job failed: its log names the platform. If every signature is missing, check the `TAURI_SIGNING_PRIVATE_KEY` secret is set. Once the files are right, re-run only that job. Keep `uploadUpdaterJson: false` on the build jobs: when they wrote the file themselves, they lost each other's entries (0.10.1).
 - All matrix jobs upload to the single draft `create-release` makes up front (`releaseId`). Keep it that way: jobs that create or find their own release race into duplicate drafts with assets split across them.
 - For macOS, the build log should show `Notarizing ... status Accepted` for both legs. It does **not** log a "Stapling" line — `tauri-action` doesn't emit one, so its absence is normal and not worth investigating.
 
