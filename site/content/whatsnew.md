@@ -16,6 +16,10 @@
 
 # What's new
 
+## 0.10.1 2027-01-01
+
+- Help no longer pops up when you move the mouse over a reading. Hover over or click the question mark beside it instead.
+
 ## 0.10.0 2026-12-26
 
 - MeterMaid has a cleaner look, with shorter labels, clearer buttons, and larger small text.

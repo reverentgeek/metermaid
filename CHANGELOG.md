@@ -4,6 +4,16 @@ All notable changes to MeterMaid are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1] - 2027-01-01
+
+### Changed
+
+- Help for a reading opens only from its question mark, by hover, click or keyboard focus. Hovering over the reading itself no longer opens it.
+
+### Security
+
+- Updated `zbus` to 5.19.3 for RUSTSEC-2026-0752, a D-Bus deadlock that affects Linux, along with other npm and Rust dependencies.
+
 ## [0.10.0] - 2026-12-26
 
 ### Added
