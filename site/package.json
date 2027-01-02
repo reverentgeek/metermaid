@@ -22,8 +22,8 @@
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",
 		"@tailwindcss/cli": "^4.3.5",
-		"markdown-it": "^15.2.2",
-		"ssqch": "0.23.2",
+		"markdown-it": "^15.3.0",
+		"ssqch": "0.25.2",
 		"tailwindcss": "^4.3.5"
 	}
 }
