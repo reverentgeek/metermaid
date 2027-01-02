@@ -2076,7 +2076,7 @@ dependencies = [
 
 [[package]]
 name = "metermaid"
-version = "0.10.1"
+version = "0.10.2-1"
 dependencies = [
  "block2",
  "metermaid-capture",
