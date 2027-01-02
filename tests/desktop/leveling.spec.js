@@ -200,7 +200,12 @@ test("musician help works by pointer and keyboard and stays inside small windows
 	await launch(page);
 	await page.click("#start");
 	await page.evaluate(() => window.desktop.meter());
+	// Only the question mark opens help, not the reading beside it.
 	await page.hover("#integrated");
+	await page.waitForTimeout(600);
+	await expect(page.locator(".measurement-tip:visible")).toHaveCount(0);
+	await page.hover('[data-help="take"] .help-button');
+	await expect(page.locator("#help-take")).toBeVisible();
 	await expect(page.locator("#help-take")).toContainText("Range (LRA)");
 	await expect(page.locator("#help-take")).toBeInViewport({ ratio: 1 });
 	await page.keyboard.press("Escape");
