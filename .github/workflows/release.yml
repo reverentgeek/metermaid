@@ -226,6 +226,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
+          uploadUpdaterJson: false # the updater-manifest job writes it
           args: ${{ matrix.args }}
 
       - name: Build and release
@@ -237,6 +238,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
+          uploadUpdaterJson: false # the updater-manifest job writes it
           args: ${{ matrix.args }}
 
   # Start the draft's notes with the download table, built from the files that
@@ -272,19 +274,44 @@ jobs:
           # Send the tag too: 0.10.1's draft lost its tag name around this edit.
           gh api --method PATCH "$RELEASE" -f tag_name="$GITHUB_REF_NAME" -F body=@"$RUNNER_TEMP/notes.txt" --silent
 
-      # Runs even if the table failed, so one run reports both problems.
-      - name: Check that the updater covers every platform
-        if: ${{ !cancelled() }}
+  # Write latest.json, which the in-app updater reads. Only this job does: when
+  # the build jobs each merged their entries into it, they could lose each
+  # other's. Fails if any platform's file or signature is missing.
+  updater-manifest:
+    needs: [create-release, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # read the draft release and upload latest.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Write latest.json
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASES: repos/${{ github.repository }}/releases
           RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
         run: |
-          gh api "$RELEASES/$RELEASE_ID" > "$RUNNER_TEMP/release.json"
-          id=$(jq -r '.assets[] | select(.name == "latest.json") | .id' "$RUNNER_TEMP/release.json")
-          if [ -z "$id" ]; then
-            echo "::error::latest.json was not uploaded, so no install would update."
+          cd "$RUNNER_TEMP"
+          gh api "$RELEASES/$RELEASE_ID" > release.json
+          # Replacing the file on a published release would break updates meanwhile.
+          if ! jq -e .draft release.json > /dev/null; then
+            echo "::error::This release is already published, so latest.json was left alone."
             exit 1
           fi
-          gh api -H "Accept: application/octet-stream" "$RELEASES/assets/$id" > "$RUNNER_TEMP/latest.json"
-          node scripts/check-updater.mjs "$GITHUB_REF_NAME" "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/latest.json"
+          mkdir -p signatures
+          jq -r '.assets[] | select(.name | endswith(".sig")) | "\(.id) \(.name)"' release.json > signatures.txt
+          while read -r id name; do
+            gh api -H "Accept: application/octet-stream" "$RELEASES/assets/$id" > "signatures/$name"
+          done < signatures.txt
+          node "$GITHUB_WORKSPACE/scripts/updater-manifest.mjs" "$GITHUB_REF_NAME" release.json signatures > latest.json
+          # Present only when this job is run again.
+          old=$(jq -r '.assets[] | select(.name == "latest.json") | .id' release.json)
+          if [ -n "$old" ]; then gh api --method DELETE "$RELEASES/assets/$old"; fi
+          gh api --method POST "https://uploads.github.com/$RELEASES/$RELEASE_ID/assets?name=latest.json" \
+            -H "Content-Type: application/json" --input latest.json --silent
