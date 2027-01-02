@@ -103,7 +103,7 @@ export function installHelp() {
 			const below = rect.bottom + margin;
 			tip.style.top = `${below + tip.offsetHeight + margin <= window.innerHeight ? below : Math.max(margin, rect.top - tip.offsetHeight - margin)}px`;
 		}
-		group.addEventListener("pointerenter", (e) => {
+		button.addEventListener("pointerenter", (e) => {
 			if (pinned || e.pointerType === "touch" || current === tip) return;
 			// A tip closing under a still mouse also fires this. Don't let it
 			// replace help opened from the keyboard.
@@ -116,7 +116,7 @@ export function installHelp() {
 			if (current === tip && !pinned && document.activeElement !== button)
 				timer = window.setTimeout(hide, 150);
 		}
-		group.addEventListener("pointerleave", leave);
+		button.addEventListener("pointerleave", leave);
 		tip.addEventListener("pointerenter", () => window.clearTimeout(timer));
 		tip.addEventListener("pointerleave", leave);
 		button.addEventListener("focus", () => {

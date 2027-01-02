@@ -51,7 +51,7 @@ The loudness math uses the [`ebur128`](https://crates.io/crates/ebur128) crate (
 3. Switch to the sound you want to match, press **Reset** or **Space**, and measure a comparable passage. Follow the suggestion above the meters to adjust the level going into MeterMaid.
 4. Reset and measure again after each adjustment. When the meter says **On target**, the difference is within 1 LU, roughly 1 dB.
 
-Hover over a reading or select its **?** button for help. **Right now** follows brief accents, **Last 3 seconds** follows a phrase, and **Whole take** covers everything since Start or Reset. **Peak level** catches brief spikes that can distort even when the overall sound is quiet.
+Hover over or click the **?** next to a reading for help. **Right now** follows brief accents, **Last 3 seconds** follows a phrase, and **Whole take** covers everything since Start or Reset. **Peak level** catches brief spikes that can distort even when the overall sound is quiet.
 
 ### Why a take might stay below target
 
