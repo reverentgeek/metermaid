@@ -52,7 +52,7 @@ Base installers (14): macOS `.dmg`×2 + `.app.tar.gz`×2, Windows `-setup.exe`×
 gh release view v0.2.0 --json isDraft,assets --jq '{isDraft, count:(.assets|length), assets:[.assets[].name]}'
 ```
 
-- `latest.json` is what the in-app updater polls. If it's missing, self-update is silently broken — check the `TAURI_SIGNING_PRIVATE_KEY` secret is set.
+- `latest.json` is what the in-app updater polls. If it's missing, self-update is silently broken — check the `TAURI_SIGNING_PRIVATE_KEY` secret is set. The last step of `download-table` fails if it lacks any of its 18 entries: the build jobs merge into one file and can lose each other's entries, as in 0.10.1. Don't publish until it is complete. The installers and `.sig` files are fine in that case, so rebuild `latest.json` from them (each entry is the `.sig` contents plus the asset's API URL) and replace it on the draft. Check it with `node scripts/check-updater.mjs <tag> release.json latest.json`.
 - All matrix jobs upload to the single draft `create-release` makes up front (`releaseId`). Keep it that way: jobs that create or find their own release race into duplicate drafts with assets split across them.
 - For macOS, the build log should show `Notarizing ... status Accepted` for both legs. It does **not** log a "Stapling" line — `tauri-action` doesn't emit one, so its absence is normal and not worth investigating.
 
